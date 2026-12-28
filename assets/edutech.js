@@ -1,5 +1,10 @@
 /* RRB dashboard; original question index, reading store and session engine stay authoritative. */
 (() => {
+  // PDF.js uses these newer Map methods; keep older Chromium/WebViews functional.
+  for (const Type of [Map, WeakMap]) {
+    if (!Type.prototype.getOrInsertComputed) Object.defineProperty(Type.prototype,'getOrInsertComputed',{configurable:true,writable:true,value:function(k,callback){if(this.has(k))return this.get(k);const v=callback(k);this.set(k,v);return v}});
+    if (!Type.prototype.getOrInsert) Object.defineProperty(Type.prototype,'getOrInsert',{configurable:true,writable:true,value:function(k,v){if(this.has(k))return this.get(k);this.set(k,v);return v}});
+  }
   const nav=document.querySelector('#peHeader .peNav');
   const num=n=>Number(n).toLocaleString('en-IN');
   const metric=(label,value)=>'<div class="pe-rrb-metric"><b>'+value+'</b><small>'+label+'</small></div>';
