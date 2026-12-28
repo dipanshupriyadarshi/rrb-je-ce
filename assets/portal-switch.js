@@ -29,3 +29,19 @@
   });
   header.after(nav);
 })();
+
+/* Share only a dated summary when the student explicitly exports and imports it. */
+window.peSummaryTools=function(host,exam,counts){
+ const other=exam==='BPSC'?'RRB JE':'BPSC',id='pe.v3.snapshot.'+other;
+ const elem=(t,s)=>{const x=document.createElement(t);x.textContent=s;host.append(x);return x};
+ elem('h3','Compare exam progress');elem('p','Import a dated summary from the other portal. This does not change your answers or sync accounts.');
+ const out=elem('p','');out.setAttribute('role','status');
+ function check(x){return x&&x.version===1&&x.exam===other&&Number.isSafeInteger(x.time)&&x.time>0&&x.time<=Date.now()+86400000&&['completed','total','correct','answered'].every(k=>Number.isSafeInteger(x[k])&&x[k]>=0&&x[k]<=1e7)&&x.completed<=x.total&&x.correct<=x.answered}
+ function show(x){out.textContent=x.exam+' · '+new Date(x.time).toLocaleDateString()+' · '+x.completed+'/'+x.total+' chapters · '+(x.answered?Math.round(100*x.correct/x.answered)+'%':'—')+' accuracy ('+x.answered+' graded)'}
+ try{const x=JSON.parse(localStorage.getItem(id));if(check(x))show(x)}catch{}
+ elem('button','Export '+exam+' summary').onclick=()=>{let a=document.createElement('a');a.download=exam.replace(' ','-')+'-progress.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,exam,time:Date.now(),...counts})],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
+ const file=elem('input','');file.type='file';file.accept='.json';file.hidden=true;file.style.display='none';
+ elem('button','Import '+other+' summary').onclick=()=>file.click();
+ file.onchange=async()=>{try{const f=file.files[0];if(!f||f.size>4096)throw Error();const x=JSON.parse(await f.text());if(!check(x))throw Error();const {version,exam,time,completed,total,correct,answered}=x;localStorage.setItem(id,JSON.stringify({version,exam,time,completed,total,correct,answered}));show(x)}catch{out.textContent='Could not load summary. Use a valid '+other+' progress file and enable local storage.'}finally{file.value=''}};
+ elem('button','Remove imported summary').onclick=()=>{if(confirm('Remove only the imported summary from this device?')){localStorage.removeItem(id);out.textContent='Imported summary removed.'}};
+};

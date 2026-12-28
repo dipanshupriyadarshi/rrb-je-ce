@@ -4,6 +4,10 @@
 
 [Open RRB JE Civil Engineering](https://dipanshupriyadarshi.github.io/rrb-je-ce/) · [BPSC preparation portal](https://edutech.dipanshupriyadarshi.co.in/) · [Main repository](https://github.com/dipanshupriyadarshi/priyadarshi-edutech)
 
+## V3.0 readiness
+
+**My Exam Readiness** displays chapter progress, graded non-cancelled PYQ accuracy and recent session results. Exchange a dated JSON summary with the BPSC readiness view using the export and import buttons. Imports leave question history untouched. This is a manual comparison, without automatic cloud synchronization.
+
 ## Integrated preparation portal
 
 - Matching Priyadarshi Edutech navigation, dashboard, preparation centre and Exam Mission Arena.

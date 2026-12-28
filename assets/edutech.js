@@ -9,6 +9,25 @@
   const num=n=>Number(n).toLocaleString('en-IN');
   const metric=(label,value)=>'<div class="pe-rrb-metric"><b>'+value+'</b><small>'+label+'</small></div>';
   const button=(title,action,style='')=>btn(title,action,style);
+  function readiness(){
+    const d=document.createElement('dialog');d.className='pe-rrb-settings';d.style.cssText='width:min(94vw,690px);max-height:86dvh;overflow:auto';
+    const add=(tag,t)=>{const x=document.createElement(tag);x.textContent=t;d.append(x);return x};
+    add('button','Close').onclick=()=>d.close();add('h2','My Exam Readiness');
+    const booksOnly=books.slice(1),total=booksOnly.reduce((s,b)=>s+b.toc.length,0),completed=booksOnly.reduce((s,b,i)=>s+readCount(i+1),0);
+    const records=flat.filter(q=>q.j!==2&&q.k).map(q=>db.mastery?.[q.id]?.outcome??db.history['r'+q.id]??db.history['p'+q.id]);
+    const correct=records.filter(x=>x===1).length,answered=correct+records.filter(x=>x===-1).length;
+    add('p','RRB JE Civil · '+completed+'/'+total+' chapters · '+answered+'/'+records.length+' graded PYQs · '+(answered?Math.round(100*correct/answered)+'%':'—')+' accuracy. Cancelled shift excluded.');
+    add('button','Smart revision').onclick=()=>{d.close();window.peRRBRevision()};
+    add('button','Study planner').onclick=()=>{d.close();advancedPage()};
+    add('h3','Study coverage');
+    booksOnly.forEach((b,i)=>{const n=readCount(i+1);add('p',b.title+' · '+n+'/'+b.toc.length);const p=add('progress','');p.max=b.toc.length;p.value=n;p.style.width='100%';p.setAttribute('aria-label',b.title)});
+    add('h3','Recent sessions');const logs=db.performanceLog||[];if(!logs.length)add('p','Finish a practice session or test to see your results here.');
+    for(const x of logs.slice(-7).reverse()){let [c,w]=x.counts;add('p',new Date(x.date).toLocaleDateString()+' · '+(x.test?'Test':'Practice')+' · '+c+' correct · '+w+' wrong · '+(c+w?Math.round(100*c/(c+w))+'%':'—'))}
+    window.peSummaryTools?.(d,'RRB JE',{completed,total,correct,answered});
+    for(const button of d.querySelectorAll('button'))button.style.margin='4px';
+    document.body.append(d);d.onclose=()=>d.remove();d.showModal()
+  }
+  window.peRRBReadiness=readiness;
   function dashboard(){
     document.body.classList.remove('focus');run=null;job++;
     const pyq=flat.filter(q=>q.j!==2),keyed=pyq.filter(q=>q.k).length,chapters=books.slice(1).reduce((n,b)=>n+b.toc.length,0),
@@ -23,7 +42,7 @@
     show('<div class="pe-rrb-home">'+
       '<div class="hero pe-rrb-hero"><div><div class="eyebrow">RRB JE CBT-2 · CIVIL &amp; ALLIED ENGINEERING</div><h1>Practice smarter. Test with confidence.</h1><p>'+num(pyq.length)+' indexed PYQs · '+num(keyed)+' with keys · '+num(notes)+' book exercises · 11 study subjects</p></div>'+button('Explore PYQs','home()','gold')+'</div>'+
       '<section class="pe-rrb-arena"><div><div class="eyebrow">PRIYADARSHI EDUTECH · EXAM MISSION ARENA</div><h2>Mission RRB JE</h2><p>'+num(gameXP())+' XP · Subject-wise missions, revision rounds and boss tests</p></div>'+button('Enter Exam Mission Arena →','gamePage()','gold')+'</section>'+
-      '<section class="pe-rrb-study"><h2>Your study dashboard</h2><p>Activity recorded on this device. Existing reading and test records are preserved.</p><div class="pe-rrb-metrics">'+metric('Chapters completed',done+'/'+chapters)+metric('Unique questions graded',num(graded.size))+metric('Latest session accuracy',accuracy)+metric('Revision due',num(due))+'</div><div class="line">'+button('Continue reading','readAt(...mem.pos)','primary')+button('Smart revision','peRRBRevision()')+button('Performance','performancePage()')+button('Study planner','advancedPage()')+'</div></section>'+
+      '<section class="pe-rrb-study"><h2>Your study dashboard</h2><p>Activity recorded on this device. Existing reading and test records are preserved.</p><div class="pe-rrb-metrics">'+metric('Chapters completed',done+'/'+chapters)+metric('Unique questions graded',num(graded.size))+metric('Latest session accuracy',accuracy)+metric('Revision due',num(due))+'</div><div class="line">'+button('My Exam Readiness','peRRBReadiness()','primary')+button('Continue reading','readAt(...mem.pos)')+button('Smart revision','peRRBRevision()')+button('Performance','performancePage()')+button('Study planner','advancedPage()')+'</div></section>'+
       '<section class="panel"><h2>Preparation centre</h2><p class="muted">Your Civil Engineering study library, PYQ practice and learning tools.</p><div class="pe-rrb-metrics">'+metric('Study subjects',books.length-1)+metric('Book exercise entries',num(notes))+metric('Extra drill entries',num(more.length))+metric('Completed sessions',num(logs))+'</div><div class="line">'+button('Study notes','goNotes()','primary')+button('PYQ analysis','home()')+button('Custom mock & practice','advancedPage()')+button('Search notes','peRRBSearch()')+button('Saved pages','savedPages()')+(db.session?button(db.session.done?'Last result':'Resume session','resume()'):'')+'</div></section>'+
       '<section class="panel"><h2>Study subjects</h2><p class="muted">Continue '+esc(resume)+' or pick a subject. Completion is from your existing chapter records.</p><div class="pe-rrb-chapters">'+books.slice(1).map((b,i)=>{let n=i+1,c=readCount(n);return '<article class="pe-rrb-subject"><h3>'+esc(b.title)+'</h3><div class="line"><small>'+c+' / '+b.toc.length+' chapters</small><small>'+num(qty(n))+' exercises</small></div><div class="track" style="margin:9px 0"><div class="fill" style="width:'+100*c/b.toc.length+'%"></div></div><div class="line">'+button('Read notes','readAt('+n+')','primary')+button('Practice','noteSetup('+n+',-1)')+'</div></article>'}).join('')+'</div></section></div>');
   }
