@@ -1,0 +1,46 @@
+/* Visual alignment with the Priyadarshi Edutech BPSC portal. */
+:root{--pe-navy:#13243f;--pe-teal:#105756;--bg:#f1f4fa;--paper:#fff;--ink:#17243b;--line:#dfe5ee;--navy:var(--pe-navy)}
+body.dark{--bg:#101b2d;--paper:#17253a;--ink:#eaf2ff;--line:#34465f}
+#peHeader{background:var(--pe-navy);padding:15px 2% 10px;gap:12px 24px}
+#peHeader .peNav{justify-content:flex-start;gap:8px;padding:8px 0 0}
+#peHeader .peNav button{padding:8px 13px;min-height:38px;border-radius:9px}
+#peHeader .peNav button[aria-current=page]{background:#a4eddd;color:#102c37;border-color:#a4eddd}
+#peHeader .peBrand b{font-size:23px;letter-spacing:-.4px}
+#peHeader .peBrand small{font-size:12px}
+#app>.hero{font-family:inherit;background:linear-gradient(115deg,#152c4d,#23497f);border:0;box-shadow:none;padding:24px 26px}
+#app>.hero .eyebrow{color:#c9dcf9;letter-spacing:.06em}
+#app .panel{border-radius:16px}
+#app .primary{background:#2563eb;color:#fff;border-color:#2563eb}
+#app .pe-rrb-home{display:grid;gap:18px}
+#app .pe-rrb-home>*{margin:0}
+#app .pe-rrb-hero{background:linear-gradient(115deg,#152c4d,#254b83);border:0;box-shadow:none;min-width:0}
+#app .pe-rrb-hero .eyebrow{color:#c9dcf9}
+#app .pe-rrb-arena{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:23px 26px;background:radial-gradient(ellipse at 85% 0%,#24476c,transparent 65%),#111e33;border:1px solid #bc9b66;color:#fff;border-radius:16px}
+#app .pe-rrb-arena h2{margin:5px 0 7px;color:#fff}
+#app .pe-rrb-arena p{margin:0;color:#c7d8ed}
+#app .pe-rrb-arena button{background:#f5d187;color:#17243b;border-color:#e5bb75;min-height:44px}
+#app .pe-rrb-study{background:linear-gradient(120deg,#132846,#183b5f 65%,#105756);color:white;padding:25px 28px;border-radius:16px}
+#app .pe-rrb-study h2{font-size:26px;margin:0 0 7px;color:white}
+#app .pe-rrb-study>p{color:#c9dbee}
+#app .pe-rrb-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+#app .pe-rrb-metric{padding:10px 13px;border:1px solid var(--line);border-radius:11px;min-width:0;background:var(--bg)}
+#app .pe-rrb-metric b{display:block;font-size:26px;line-height:1.25;color:var(--ink)}
+#app .pe-rrb-metric small{color:var(--muted);font-size:12px}
+#app .pe-rrb-study .pe-rrb-metric{border:0;border-left:1px solid #92b3d66c;border-radius:0;background:none}
+#app .pe-rrb-study .pe-rrb-metric b{color:white}
+#app .pe-rrb-study .pe-rrb-metric small{color:#d5e5f7}
+#app .pe-rrb-study button{background:#ffffff0c;color:white;border-color:#ffffff50}
+#app .pe-rrb-study .primary{background:#a4eddd;color:#122b38;border-color:#a4eddd}
+#app .pe-rrb-home .line button{min-height:42px}
+#app .pe-rrb-chapters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#app .pe-rrb-subject{padding:13px;border:1px solid var(--line);border-radius:11px;min-width:0}
+#app .pe-rrb-subject h3{font-size:16px;margin:0 0 8px}
+#app .pe-rrb-subject .line{justify-content:space-between}
+#app .pe-rrb-subject button{min-height:36px}
+.pe-rrb-warm{pointer-events:none;position:fixed;inset:0;z-index:99999;background:rgba(255,160,45,var(--rrb-warm,0));}
+.pe-rrb-settings{width:min(420px,90vw);border:1px solid var(--line);border-radius:16px;padding:20px;color:var(--ink);background:var(--paper)}
+.pe-rrb-settings::backdrop{background:#0b14258a}
+.pe-rrb-settings input[type=range]{width:100%;accent-color:#d98d25;margin:12px 0}
+@media(max-width:850px){#app .pe-rrb-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#app .pe-rrb-chapters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){#peHeader .peNav button{font-size:12px;min-height:42px;padding:7px 8px;flex:1 1 auto}#peHeader .peBrand b{font-size:20px}#app .pe-rrb-home{gap:14px}#app .pe-rrb-arena,#app .pe-rrb-study,#app .pe-rrb-hero{padding:17px}#app .pe-rrb-study h2{font-size:22px}#app .pe-rrb-metric b{font-size:22px}#app .pe-rrb-chapters{grid-template-columns:1fr}#app .pe-rrb-arena button{width:100%}}
+@media print{.pe-rrb-warm,.pe-rrb-settings,.pe-exam-switch{display:none!important}}

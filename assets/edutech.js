@@ -1,0 +1,39 @@
+/* RRB dashboard; original question index, reading store and session engine stay authoritative. */
+(() => {
+  const nav=document.querySelector('#peHeader .peNav');
+  const num=n=>Number(n).toLocaleString('en-IN');
+  const metric=(label,value)=>'<div class="pe-rrb-metric"><b>'+value+'</b><small>'+label+'</small></div>';
+  const button=(title,action,style='')=>btn(title,action,style);
+  function dashboard(){
+    document.body.classList.remove('focus');run=null;job++;
+    const pyq=flat.filter(q=>q.j!==2),keyed=pyq.filter(q=>q.k).length,chapters=books.slice(1).reduce((n,b)=>n+b.toc.length,0),
+      done=books.slice(1).reduce((n,b,i)=>n+readCount(i+1),0),notes=noteIds.length,
+      graded=new Set();
+    for(const [k,v] of Object.entries(db.history||{})){const id=k.slice(1);if(index[id]&&(v===1||v===-1))graded.add(id)}
+    for(const [id,m] of Object.entries(db.mastery||{})){if(index[id]&&(m.outcome===1||m.outcome===-1||m.correct>0))graded.add(id)}
+    const latest=db.performanceLog?.at(-1)?.counts||[],correct=Number(latest[0])||0,wrong=Number(latest[1])||0,
+      accuracy=correct+wrong?Math.round(100*correct/(correct+wrong))+'%':'—',logs=(db.performanceLog||[]).length,
+      due=Object.entries(db.mastery||{}).filter(([id,m])=>index[id]&&Number.isFinite(m.last)&&Date.now()-m.last>=86400000*[1,3,7,15,30][Math.min(4,Math.max(0,(m.streak||0)-1))]).length,
+      pos=Array.isArray(mem.pos)&&books[mem.pos[0]]?mem.pos:[1,2],resume=books[pos[0]].title;
+    show('<div class="pe-rrb-home">'+
+      '<div class="hero pe-rrb-hero"><div><div class="eyebrow">RRB JE CBT-2 · CIVIL &amp; ALLIED ENGINEERING</div><h1>Practice smarter. Test with confidence.</h1><p>'+num(pyq.length)+' indexed PYQs · '+num(keyed)+' with keys · '+num(notes)+' book exercises · 11 study subjects</p></div>'+button('Explore PYQs','home()','gold')+'</div>'+
+      '<section class="pe-rrb-arena"><div><div class="eyebrow">PRIYADARSHI EDUTECH · EXAM MISSION ARENA</div><h2>Mission RRB JE</h2><p>'+num(gameXP())+' XP · Subject-wise missions, revision rounds and boss tests</p></div>'+button('Enter Exam Mission Arena →','gamePage()','gold')+'</section>'+
+      '<section class="pe-rrb-study"><h2>Your study dashboard</h2><p>Activity recorded on this device. Existing reading and test records are preserved.</p><div class="pe-rrb-metrics">'+metric('Chapters completed',done+'/'+chapters)+metric('Unique questions graded',num(graded.size))+metric('Latest session accuracy',accuracy)+metric('Revision due',num(due))+'</div><div class="line">'+button('Continue reading','readAt(...mem.pos)','primary')+button('Smart revision','peRRBRevision()')+button('Performance','performancePage()')+button('Study planner','advancedPage()')+'</div></section>'+
+      '<section class="panel"><h2>Preparation centre</h2><p class="muted">Your Civil Engineering study library, PYQ practice and learning tools.</p><div class="pe-rrb-metrics">'+metric('Study subjects',books.length-1)+metric('Book exercise entries',num(notes))+metric('Extra drill entries',num(more.length))+metric('Completed sessions',num(logs))+'</div><div class="line">'+button('Study notes','goNotes()','primary')+button('PYQ analysis','home()')+button('Custom mock & practice','advancedPage()')+button('Search notes','peRRBSearch()')+button('Saved pages','savedPages()')+(db.session?button(db.session.done?'Last result':'Resume session','resume()'):'')+'</div></section>'+
+      '<section class="panel"><h2>Study subjects</h2><p class="muted">Continue '+esc(resume)+' or pick a subject. Completion is from your existing chapter records.</p><div class="pe-rrb-chapters">'+books.slice(1).map((b,i)=>{let n=i+1,c=readCount(n);return '<article class="pe-rrb-subject"><h3>'+esc(b.title)+'</h3><div class="line"><small>'+c+' / '+b.toc.length+' chapters</small><small>'+num(qty(n))+' exercises</small></div><div class="track" style="margin:9px 0"><div class="fill" style="width:'+100*c/b.toc.length+'%"></div></div><div class="line">'+button('Read notes','readAt('+n+')','primary')+button('Practice','noteSetup('+n+',-1)')+'</div></article>'}).join('')+'</div></section></div>');
+  }
+  window.peRRBDashboard=dashboard;
+  window.peRRBRevision=()=>{advancedPage();const filter=document.getElementById('labFilter');if(filter){filter.value='due';labCount();filter.focus()}};
+  window.peRRBSearch=()=>{goNotes();document.getElementById('query')?.focus()};
+  const dash=document.createElement('button');dash.textContent='Dashboard';dash.setAttribute('onclick','peRRBDashboard()');nav.prepend(dash);
+  const current=()=>{const h=document.querySelector('#app h1')?.textContent||'';const targets={'Practice smarter. Test with confidence.':'Dashboard','Civil Engineering Notes':'Notes','RRB JE · Civil Engineering':'PYQs','Performance Dashboard':'Performance','Smart Study Lab':'Study Lab','Mission RRB JE':'Mission Arena'};[...nav.querySelectorAll('button')].forEach(b=>{if(b.textContent===targets[h])b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})};
+  new MutationObserver(current).observe(app,{childList:true}); 
+  const warmthKey='peRRB:screenWarmth';
+  const layer=document.createElement('div');layer.className='pe-rrb-warm';layer.setAttribute('aria-hidden','true');document.body.append(layer);
+  const warmBtn=document.createElement('button');warmBtn.textContent='☀ Blue light filter';nav.append(warmBtn);
+  const dialog=document.createElement('dialog');dialog.className='pe-rrb-settings';dialog.innerHTML='<h2>Blue light filter</h2><label for="rrb-warm">Screen warmth: <output></output></label><input id="rrb-warm" type="range" min="0" max="100" step="5"><div class="line"><button type="button" data-off>Turn off</button><button type="button" data-close>Done</button></div>';document.body.append(dialog);
+  const range=dialog.querySelector('input');let initial=0;try{initial=Number(localStorage.getItem(warmthKey))||0}catch{}
+  function warmth(v){v=Math.max(0,Math.min(100,v));range.value=v;dialog.querySelector('output').textContent=v+'%';layer.style.setProperty('--rrb-warm',v*.0045);warmBtn.setAttribute('aria-pressed',String(v>0));try{localStorage.setItem(warmthKey,String(v))}catch{}}
+  warmth(initial);range.addEventListener('input',()=>warmth(+range.value));dialog.querySelector('[data-off]').onclick=()=>warmth(0);dialog.querySelector('[data-close]').onclick=()=>dialog.close();warmBtn.onclick=()=>dialog.showModal();
+  dashboard();
+})();
