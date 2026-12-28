@@ -28,6 +28,47 @@
     document.body.append(d);d.onclose=()=>d.remove();d.showModal()
   }
   window.peRRBReadiness=readiness;
+  window.civilCards=async(i,c,pyq=false)=>{
+    const fc=await import('./flashcards.js?v=1');
+    const chapter=(b,h)=>h<0?'Cover & contents':(h+1)+'. '+b.toc[h][0];
+    function pdfCards(){
+      const cards=[];
+      books.forEach((b,id)=>b.pages.forEach((text,k)=>{
+        const p=k+1,h=ch(id,p),part=chapter(b,h),go=()=>readAt(id,p);
+        const item={part,group:b.title,go,label:'PDF p. '+p};
+        const main=text.split(/(?:\d+\.\d+\s+)?Questions from previous examinations|(?:^|\n)(?:Q\s*\d+[.)]|\([A-D]\)|Ans:)/i)[0];
+        const lines=[];
+        for(const raw of main.split('\n')){
+          const s=fc.clean(raw);
+          if(!s||s===b.title||s===b.toc[h]?.[0]||/^(?:\d+\.\d+\s+[A-Z]|Syllabus:|Weight:|Fig\. |Written in the pattern|RRB JE|CIVILIAN|(?:[A-Z] ){4}|\d{1,2}$)/i.test(s))continue;
+          const prev=lines.at(-1);
+          if(prev&&!/[.!?]$/.test(prev)&&(/^[0-9]/.test(s)&&/height$/.test(prev)||/^[a-z]/.test(s)&&prev.length>65||/\b(?:at|the|a|to|or|of|is|with|its|and|can|in|for|by|their|an|on|from|be|as|that|but|cannot|this)$/i.test(prev))){
+            lines[lines.length-1]+=' '+s;
+          }else if(s.length>=20&&(s.includes(' = ')||s.split(' ').length>=5))lines.push(s)
+        }
+        if(lines.length)lines.forEach((s,j)=>cards.push({...item,id:id+'-'+p+'-'+j,get:()=>fc.recall(s)}));
+        else cards.push({...item,id:id+'-'+p+'-scan',get:()=>({
+          front:'Recall the main idea, diagram or exercise on this page.',answer:'Check the original page',
+          image:async host=>{host.textContent='Loading page…';try{const canvas=await drawPDF(id,p,1.6);if(host.isConnected)host.replaceChildren(canvas)}catch{host.textContent='Page unavailable. Open the source when online.'}}
+        })})
+      }));
+      return cards.sort((a,b)=>Number(a.id.endsWith('-scan'))-Number(b.id.endsWith('-scan')))
+    }
+    const collections={'Study notes':pdfCards,'All PYQs':()=>flat.map(q=>({
+      group:S[q.s],part:dates[q.j],id:q.id,label:'Revision prompt · Q'+q.n+(q.p?' · p. '+q.p:''),
+      get:()=>{
+        const [front,answer,,detail]=drill[q.j][q.i];
+        return {front,answer:answer||'Key unavailable',detail:detail||'',reference:q.j===2||!q.k,
+          warning:q.j===2?'Cancelled shift · revision material only. No official key.':!q.k?'Unkeyed source':''}
+      },go:()=>window.open(source(q),'_blank','noopener')
+    })),'Book exercises':()=>noteIds.map(id=>{
+      const q=index[id],b=books[q.i];
+      return {id,group:b.title,part:chapter(b,q.c),label:q.n+' · PDF p. '+q.p,go:()=>readAt(q.i,q.p),
+       get:()=>({...fc.indexed(q.t,q.o,q.k,q.e),reference:!q.o[q.k]})}
+    }),'Extra drills':()=>more.map(([s,t,o,e],j)=>({group:S[s],part:'Extra drills',id:'extra'+j,get:()=>({front:t,answer:o[0],detail:e})}))};
+    fc.open({name:'RRB Civil',collections,initial:pyq?'All PYQs':'Study notes',subject:pyq?S[db.subject]:books[i]?.title,chapter:books[i]?chapter(books[i],c):null})
+  };
+
   let toolsPromise;
   async function studyTools(){
     if(!toolsPromise)toolsPromise=import('./study4.js?v=4').catch(e=>{toolsPromise=null;alert('Study tools could not load. Reconnect and retry.');throw e});
@@ -129,7 +170,7 @@
     show('<div class="pe-rrb-home">'+
       '<div class="hero pe-rrb-hero"><div><div class="eyebrow">RRB JE CBT-2 · CIVIL &amp; ALLIED ENGINEERING</div><h1>Practice smarter. Test with confidence.</h1><p>'+num(pyq.length)+' indexed PYQs · '+num(keyed)+' with keys · '+num(notes)+' book exercises · 11 study subjects</p></div>'+button('Explore PYQs','home()','gold')+'</div>'+
       '<section class="pe-rrb-arena"><div><div class="eyebrow">PRIYADARSHI EDUTECH · EXAM MISSION ARENA</div><h2>Mission RRB JE</h2><p>'+num(gameXP())+' XP · Subject-wise missions, revision rounds and boss tests</p></div>'+button('Enter Exam Mission Arena →','gamePage()','gold')+'</section>'+
-      '<section class="pe-rrb-study"><h2>Your study dashboard</h2><p>Activity recorded on this device. Existing reading and test records are preserved.</p><div class="pe-rrb-metrics">'+metric('Chapters completed',done+'/'+chapters)+metric('Unique questions graded',num(graded.size))+metric('Latest session accuracy',accuracy)+metric('Revision due',num(due))+'</div><div class="line">'+button('My Exam Readiness','peRRBReadiness()','primary')+button('Continue reading','readAt(...mem.pos)')+button('Smart revision','peRRBRevision()')+button('Revision book','civilStudy4()')+button('Mistake notebook',"civilStudy4('Mistake notebook')")+button('PYQ trends',"civilStudy4('PYQ trends')")+button('Performance','performancePage()')+button('Study planner','advancedPage()')+'</div></section>'+
+      '<section class="pe-rrb-study"><h2>Your study dashboard</h2><p>Activity recorded on this device. Existing reading and test records are preserved.</p><div class="pe-rrb-metrics">'+metric('Chapters completed',done+'/'+chapters)+metric('Unique questions graded',num(graded.size))+metric('Latest session accuracy',accuracy)+metric('Revision due',num(due))+'</div><div class="line">'+button('Flashcards','civilCards()','primary')+button('My Exam Readiness','peRRBReadiness()','primary')+button('Continue reading','readAt(...mem.pos)')+button('Smart revision','peRRBRevision()')+button('Revision book','civilStudy4()')+button('Mistake notebook',"civilStudy4('Mistake notebook')")+button('PYQ trends',"civilStudy4('PYQ trends')")+button('Performance','performancePage()')+button('Study planner','advancedPage()')+'</div></section>'+
       '<section class="panel"><h2>Preparation centre</h2><p class="muted">Your Civil Engineering study library, PYQ practice and learning tools.</p><div class="pe-rrb-metrics">'+metric('Study subjects',books.length-1)+metric('Book exercise entries',num(notes))+metric('Extra drill entries',num(more.length))+metric('Completed sessions',num(logs))+'</div><div class="line">'+button('Study notes','goNotes()','primary')+button('PYQ analysis','home()')+button('Custom mock & practice','advancedPage()')+button('Search notes','peRRBSearch()')+button('Saved pages','savedPages()')+(db.session?button(db.session.done?'Last result':'Resume session','resume()'):'')+'</div></section>'+
       '<section class="panel"><h2>Study subjects</h2><p class="muted">Continue '+esc(resume)+' or pick a subject. Completion is from your existing chapter records.</p><div class="pe-rrb-chapters">'+books.slice(1).map((b,i)=>{let n=i+1,c=readCount(n);return '<article class="pe-rrb-subject"><h3>'+esc(b.title)+'</h3><div class="line"><small>'+c+' / '+b.toc.length+' chapters</small><small>'+num(qty(n))+' exercises</small></div><div class="track" style="margin:9px 0"><div class="fill" style="width:'+100*c/b.toc.length+'%"></div></div><div class="line">'+button('Read notes','readAt('+n+')','primary')+button('Practice','noteSetup('+n+',-1)')+'</div></article>'}).join('')+'</div></section></div>');
   }
@@ -137,7 +178,14 @@
   window.peRRBRevision=()=>{advancedPage();const filter=document.getElementById('labFilter');if(filter){filter.value='due';labCount();filter.focus()}};
   window.peRRBSearch=()=>{goNotes();document.getElementById('query')?.focus()};
   const dash=document.createElement('button');dash.textContent='Dashboard';dash.setAttribute('onclick','peRRBDashboard()');nav.prepend(dash);
-  const current=()=>{const h=document.querySelector('#app h1')?.textContent||'';const targets={'Practice smarter. Test with confidence.':'Dashboard','Civil Engineering Notes':'Notes','RRB JE · Civil Engineering':'PYQs','Performance Dashboard':'Performance','Smart Study Lab':'Study Lab','Mission RRB JE':'Mission Arena'};[...nav.querySelectorAll('button')].forEach(b=>{if(b.textContent===targets[h])b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})};
+  const current=()=>{
+    const holder=app.querySelector('#detail')||app.querySelector('#query')?.parentElement;
+    if(holder&&!holder.querySelector('.fc-link')){
+      const link=document.createElement('button');link.className='fc-link';link.textContent='Flashcards';
+      link.onclick=()=>window.civilCards(undefined,undefined,holder.id==='detail');
+      holder.append(link)
+    }
+    const h=document.querySelector('#app h1')?.textContent||'';const targets={'Practice smarter. Test with confidence.':'Dashboard','Civil Engineering Notes':'Notes','RRB JE · Civil Engineering':'PYQs','Performance Dashboard':'Performance','Smart Study Lab':'Study Lab','Mission RRB JE':'Mission Arena'};[...nav.querySelectorAll('button')].forEach(b=>{if(b.textContent===targets[h])b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})};
   new MutationObserver(current).observe(app,{childList:true}); 
   const warmthKey='peRRB:screenWarmth';
   const layer=document.createElement('div');layer.className='pe-rrb-warm';layer.setAttribute('aria-hidden','true');document.body.append(layer);

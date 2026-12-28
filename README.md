@@ -4,6 +4,22 @@
 
 [Open RRB JE Civil Engineering](https://dipanshupriyadarshi.github.io/rrb-je-ce/) · [BPSC preparation portal](https://edutech.dipanshupriyadarshi.co.in/) · [Main repository](https://github.com/dipanshupriyadarshi/priyadarshi-edutech)
 
+## Flashcards
+
+Open **Flashcards** on the dashboard or in the reader. Pick a collection, subject and chapter or topic. Search across both sides, shuffle, star a card, or filter for new, due and reviewed cards. Reveal before rating. Space reveals a card and the arrow keys navigate when the card area has focus.
+
+**Again** schedules tomorrow. **Known** advances through 1, 3, 7, 15 and 30 days. Ratings stay in this browser, independent of test scores and chapter completion. Switching devices does not transfer them.
+
+
+| Collection | Cards |
+| --- | ---: |
+| Study notes, with PDF page prompts for pages without usable text | 9,671 |
+| All PYQs | 800 |
+| Book exercises across 115 chapters | 4,260 |
+| Extra drills | 608 |
+
+PYQ fronts use the existing revision prompts. Open the original paper for full wording. The 100 cancelled-shift records are reference-only. Note cards are generated from extracted PDF text. Open the source for figures, multi-column tables and formulas that may have lost formatting. Page images and external papers may require internet access.
+
 ## V4.0 study tools
 
 Open **Study workspace** from the PDF side controls. On narrow screens use **Tools** first. The workspace edits the existing page reminder and follows the active PDF page. It stacks above the document on small screens.

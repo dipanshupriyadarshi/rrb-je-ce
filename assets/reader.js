@@ -67,6 +67,7 @@ paintPDF=function(id,start){
  }
  let updateWorkspace;
  const title=()=>book.title+' · p. '+pageN;
+ action('Flashcards',()=>{toggle(false);window.civilCards(id,ch(id,pageN))},'primary');
  action('Study workspace',async()=>{
   const workspace=await window.civilPad4();if(!sheet.isConnected||updateWorkspace)return;
   toggle(false);
