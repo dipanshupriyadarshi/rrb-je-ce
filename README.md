@@ -26,3 +26,9 @@ This project is a static site. Serve over HTTP(S), e.g. GitHub Pages or `python 
 This is an independent educational site. Source PDFs, original questions and answer keys retain their respective source attribution and ownership. Not an official RRB website.
 
 Copyright © Dipanshu Priyadarshi 2026 — platform branding and original content.
+
+## Continuous PDF reader
+
+Open Notes and choose a book. Scroll in Pan mode to read across page boundaries. Type a page number and press Enter or Go, use the page list, or select a chapter. On smaller screens and in Focus mode, tap the page counter on the right to open the side controls.
+
+The reader keeps nearby pages rendered. Bookmarks, reminders, drawing tools and chapter actions follow the active page. Switch back to Pan after drawing to scroll by touch. Page numbers count PDF sheets, including covers.
