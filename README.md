@@ -4,6 +4,18 @@
 
 [Open RRB JE Civil Engineering](https://dipanshupriyadarshi.github.io/rrb-je-ce/) · [BPSC preparation portal](https://edutech.dipanshupriyadarshi.co.in/) · [Main repository](https://github.com/dipanshupriyadarshi/priyadarshi-edutech)
 
+## V4.0 study tools
+
+Open **Study workspace** from the PDF side controls. On narrow screens use **Tools** first. The workspace edits the existing page reminder and follows the active PDF page. It stacks above the document on small screens.
+
+- **Revision book** gathers page reminders, saved pages, annotated-page links, text annotations, Study Lab notes and practice bookmarks. Open the original page to see ink. Use the reader’s Annotated PDF download to export drawings.
+- **Mistake notebook** adds confidence labels to practice and tests. Mark confidence before answering in practice. Submit the session to record confidence, repeated errors and revision dates. Incorrect, guessed and doubtful answers start a 1, 3, 7, 15 and 30 day review sequence. Correct answers on due reviews advance the schedule. Earlier sessions have no new confidence data.
+- **PYQ trends** groups 700 keyed records into 24 subject groups across seven non-cancelled shifts. Practice uses existing revision questions, separate from the original-paper view.
+
+Find these three tools on the dashboard. Search and filter the revision book, then use **Print / Save PDF** for a text copy. Calculator results and rough-sheet drawings are temporary. Personal notes stay in browser storage on this device. Use the existing backup tools before clearing site data. Question shares are calculated from the filtered records and do not predict the next exam.
+
+The workspace module loads on demand. PDF rendering limits canvas resolution according to screen size.
+
 ## V3.0 readiness
 
 **My Exam Readiness** displays chapter progress, graded non-cancelled PYQ accuracy and recent session results. Exchange a dated JSON summary with the BPSC readiness view using the export and import buttons. Imports leave question history untouched. This is a manual comparison, without automatic cloud synchronization.

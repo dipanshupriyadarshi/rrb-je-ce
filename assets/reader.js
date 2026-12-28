@@ -65,6 +65,18 @@ paintPDF=function(id,start){
   downloadChapter=document.createElement('button');downloadChapter.textContent='Chapter PDF ↓';
   downloadChapter.onclick=()=>exportNotes(true);intro.append(downloadChapter);
  }
+ let updateWorkspace;
+ const title=()=>book.title+' · p. '+pageN;
+ action('Study workspace',async()=>{
+  const workspace=await window.civilPad4();if(!sheet.isConnected||updateWorkspace)return;
+  toggle(false);
+  updateWorkspace=workspace(layout.querySelector('.stage'),{
+   name:title(),value:memo.value,book:()=>window.civilStudy4(),
+   save:value=>{memo.value=value;memo.dispatchEvent(new Event('input'));try{return JSON.parse(localStorage.getItem(memoKey)).memos[pk]===value}catch{return false}},
+   close:()=>{updateWorkspace=null}
+  })
+ });
+ memo.addEventListener('input',()=>{if(updateWorkspace)layout.querySelector('.s4pad textarea').value=memo.value});
  const links=[...chapters.querySelectorAll('button')];
  const slots=Array.from({length:total},(_,k)=>{
   const slot=document.createElement('div');slot.className='paper';slot.dataset.page=k+1;
@@ -97,7 +109,7 @@ paintPDF=function(id,start){
    const y=link.getBoundingClientRect().top-chapters.getBoundingClientRect().top;
    if(y<0||y+link.offsetHeight>chapters.clientHeight)chapters.scrollTop+=y-12;
   }
-  memoLabel.textContent='My notes · page '+pageN;memo.value=mem.memos[pk]||'';
+  memoLabel.textContent='My notes · page '+pageN;memo.value=mem.memos[pk]||'';updateWorkspace?.(title(),memo.value);
   status();
  }
  function tools(){
@@ -145,7 +157,9 @@ paintPDF=function(id,start){
     if(!slot)break;
     const p=Number(slot.dataset.page);
     try{
-     const canvas=await drawPDF(id,p,matchMedia('(max-width:700px)').matches?1.8:2.8);
+     const narrow=matchMedia('(max-width:700px)').matches;
+     const quality=narrow?1.8:Math.min(2.8,Math.max(2.2,sheet.clientWidth*devicePixelRatio/595));
+     const canvas=await drawPDF(id,p,quality);
      if(!sheet.isConnected||!mounted.has(slot)){canvas.width=canvas.height=0;continue}
      canvas.className='pdf-image';slot.prepend(canvas);slot.querySelector('small').hidden=true;
      status();
@@ -163,7 +177,8 @@ paintPDF=function(id,start){
  function update(){
   frame=0;if(!sheet.isConnected||cur)return;
   const size=step();
-  slots[total-1].style.marginBottom=Math.max(0,sheet.clientHeight-size+15)+'px';
+  const gap=Math.max(0,sheet.clientHeight-size+15)+'px';
+  if(slots[total-1].style.marginBottom!==gap)slots[total-1].style.marginBottom=gap;
   if(oldStep&&Math.abs(oldStep-size)>.5)sheet.scrollTop=ratio*size;
   ratio=sheet.scrollTop/size;oldStep=size;
   const lo=Math.max(1,Math.floor(ratio)),hi=Math.min(total,Math.ceil((sheet.scrollTop+sheet.clientHeight)/size)+1);

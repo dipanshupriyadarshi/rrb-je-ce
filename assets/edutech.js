@@ -28,6 +28,93 @@
     document.body.append(d);d.onclose=()=>d.remove();d.showModal()
   }
   window.peRRBReadiness=readiness;
+  let toolsPromise;
+  async function studyTools(){
+    if(!toolsPromise)toolsPromise=import('./study4.js?v=4').catch(e=>{toolsPromise=null;alert('Study tools could not load. Reconnect and retry.');throw e});
+    await toolsPromise;return window.PEStudy4
+  }
+  function civilQuestions(){
+    const now=Date.now();
+    const items=[];
+    for(const q of Object.values(index)){
+      const pyq=q.j<8;
+      if(pyq&&(q.j===2||!q.k||!drill[q.j]?.[q.i]?.[0]))continue;
+      if(q.j===9&&!(q.k>=0&&q.k<q.o.length))continue;
+      const id=q.id,m=db.review4?.[id],last=m?.last??db.history['r'+id]??db.history['p'+id];
+      const subject=q.j===9?books[q.i].title:S[q.s];
+      items.push({id,subject,title:pyq?subject:subject+' · '+(q.j===9?books[q.i].toc[q.c][0]:'Extra drill'),
+        text:pyq?drill[q.j][q.i][0]:q.t,exam:dates[q.j],pyq,graded:last===1||last===-1,wrong:last===-1,
+        lucky:last===1&&m?.confidence==='Guess',sureWrong:last===-1&&m?.confidence==='Sure',
+        reason:last===-1?m?.reason:null,repeat:m?.errors>=2,due:!!m?.due&&m.due<=now})
+    }
+    return items
+  }
+  function civilEntries(){
+    const result=[],keys=new Set([...Object.keys(mem.stars),...Object.keys(mem.memos)]);
+    for(let j=0;j<localStorage.length;j++){
+      const k=localStorage.key(j);if(/^PErrbInk\d+-\d+$/.test(k))keys.add(k.slice(8))
+    }
+    for(const k of keys){
+      const [i,p]=k.split('-').map(Number);if(!books[i]||!p)continue;
+      const title=books[i].title+' · p. '+p,go=()=>readAt(i,p);
+      if(mem.memos[k]?.trim())result.push({title,go,text:mem.memos[k],type:'Page note'});
+      if(mem.stars[k])result.push({title,go,text:'Saved PDF page',type:'Saved page'});
+      const marks=loadInk(k);
+      if(marks.length)result.push({title,go,type:'Annotated page',text:[marks.length+' drawing actions · View ink on original page',...marks.filter(x=>x.t==='Text').map(x=>x.text)].join('\n')})
+    }
+    if(db.labNotes?.trim())result.push({title:'Study Lab',text:db.labNotes,type:'Notebook'});
+    for(const q of civilQuestions())if(db.star[q.id])result.push({...q,type:'Bookmark'});
+    return result
+  }
+  window.civilStudy4=async mode=>(await studyTools()).open({
+    label:'RRB Civil',hint:'Subject share of keyed PYQs across indexed shifts, excluding the cancelled shift. Practice uses revision questions. Accuracy uses recorded answers.',
+    questions:civilQuestions,entries:civilEntries,reason:(id,v)=>{
+      const m=(db.review4??={})[id]??={errors:1,step:0};m.reason=v==='Unclassified'?'':v;save();
+      try{return JSON.parse(localStorage.getItem(key)).review4[id].reason===m.reason}catch{return false}
+    },start:(d,ids)=>{
+      if(db.session&&!db.session.done&&!confirm('Replace the unfinished session? Saved results remain.'))return;
+      d.close();document.body.classList.remove('focus');begin(ids,false,false)
+    }
+  },mode);
+  window.civilPad4=async()=> (await studyTools()).workspace;
+  const baseDraw4=draw,baseRecord4=recordPerformance;
+  draw=function(...args){
+    const r=baseDraw4.apply(this,args);
+    if(!run||run.done)return r;
+    const i=run.pos,anchor=document.querySelector('#app .q,#app #transcript');
+    if(!anchor)return r;
+    const row=document.createElement('div');row.className='line';row.textContent='Confidence';
+    for(const label of ['Sure','Doubtful','Guess']){
+      const b=document.createElement('button');b.textContent=label;
+      const chosen=run.confidence4?.[i]===label;
+      b.setAttribute('aria-pressed',String(chosen));b.classList.toggle('sel',chosen);
+      b.disabled=!run.test&&run.answers[i]!=null;
+      b.onclick=()=>{
+       const next=run.confidence4?.[i]===label?'':label;
+       (run.confidence4??={})[i]=next;save();
+       for(const btn of row.children){const selected=btn.textContent===next;btn.setAttribute('aria-pressed',String(selected));btn.classList.toggle('sel',selected)}
+      };
+      row.append(b)
+    }
+    anchor.after(row);return r
+  };
+  recordPerformance=function(r){
+    if(!r.logged){
+      const now=Date.now();
+      r.ids.forEach((id,i)=>{
+        const v=status(r,i);if(v!==1&&v!==-1)return;
+        const m=(db.review4??={})[id]??={errors:0,step:0};
+        m.last=v;m.confidence=r.confidence4?.[i]||'Unrated';
+        if(v===-1)m.errors++;
+        if(v===-1||['Guess','Doubtful'].includes(m.confidence))m.step=0;
+        else if(m.due&&m.due<=now)m.step++;
+        else return;
+        const interval=[1,3,7,15,30][m.step];m.due=interval?now+interval*86400000:null
+      })
+    }
+    return baseRecord4(r)
+  };
+
   function dashboard(){
     document.body.classList.remove('focus');run=null;job++;
     const pyq=flat.filter(q=>q.j!==2),keyed=pyq.filter(q=>q.k).length,chapters=books.slice(1).reduce((n,b)=>n+b.toc.length,0),
@@ -42,7 +129,7 @@
     show('<div class="pe-rrb-home">'+
       '<div class="hero pe-rrb-hero"><div><div class="eyebrow">RRB JE CBT-2 · CIVIL &amp; ALLIED ENGINEERING</div><h1>Practice smarter. Test with confidence.</h1><p>'+num(pyq.length)+' indexed PYQs · '+num(keyed)+' with keys · '+num(notes)+' book exercises · 11 study subjects</p></div>'+button('Explore PYQs','home()','gold')+'</div>'+
       '<section class="pe-rrb-arena"><div><div class="eyebrow">PRIYADARSHI EDUTECH · EXAM MISSION ARENA</div><h2>Mission RRB JE</h2><p>'+num(gameXP())+' XP · Subject-wise missions, revision rounds and boss tests</p></div>'+button('Enter Exam Mission Arena →','gamePage()','gold')+'</section>'+
-      '<section class="pe-rrb-study"><h2>Your study dashboard</h2><p>Activity recorded on this device. Existing reading and test records are preserved.</p><div class="pe-rrb-metrics">'+metric('Chapters completed',done+'/'+chapters)+metric('Unique questions graded',num(graded.size))+metric('Latest session accuracy',accuracy)+metric('Revision due',num(due))+'</div><div class="line">'+button('My Exam Readiness','peRRBReadiness()','primary')+button('Continue reading','readAt(...mem.pos)')+button('Smart revision','peRRBRevision()')+button('Performance','performancePage()')+button('Study planner','advancedPage()')+'</div></section>'+
+      '<section class="pe-rrb-study"><h2>Your study dashboard</h2><p>Activity recorded on this device. Existing reading and test records are preserved.</p><div class="pe-rrb-metrics">'+metric('Chapters completed',done+'/'+chapters)+metric('Unique questions graded',num(graded.size))+metric('Latest session accuracy',accuracy)+metric('Revision due',num(due))+'</div><div class="line">'+button('My Exam Readiness','peRRBReadiness()','primary')+button('Continue reading','readAt(...mem.pos)')+button('Smart revision','peRRBRevision()')+button('Revision book','civilStudy4()')+button('Mistake notebook',"civilStudy4('Mistake notebook')")+button('PYQ trends',"civilStudy4('PYQ trends')")+button('Performance','performancePage()')+button('Study planner','advancedPage()')+'</div></section>'+
       '<section class="panel"><h2>Preparation centre</h2><p class="muted">Your Civil Engineering study library, PYQ practice and learning tools.</p><div class="pe-rrb-metrics">'+metric('Study subjects',books.length-1)+metric('Book exercise entries',num(notes))+metric('Extra drill entries',num(more.length))+metric('Completed sessions',num(logs))+'</div><div class="line">'+button('Study notes','goNotes()','primary')+button('PYQ analysis','home()')+button('Custom mock & practice','advancedPage()')+button('Search notes','peRRBSearch()')+button('Saved pages','savedPages()')+(db.session?button(db.session.done?'Last result':'Resume session','resume()'):'')+'</div></section>'+
       '<section class="panel"><h2>Study subjects</h2><p class="muted">Continue '+esc(resume)+' or pick a subject. Completion is from your existing chapter records.</p><div class="pe-rrb-chapters">'+books.slice(1).map((b,i)=>{let n=i+1,c=readCount(n);return '<article class="pe-rrb-subject"><h3>'+esc(b.title)+'</h3><div class="line"><small>'+c+' / '+b.toc.length+' chapters</small><small>'+num(qty(n))+' exercises</small></div><div class="track" style="margin:9px 0"><div class="fill" style="width:'+100*c/b.toc.length+'%"></div></div><div class="line">'+button('Read notes','readAt('+n+')','primary')+button('Practice','noteSetup('+n+',-1)')+'</div></article>'}).join('')+'</div></section></div>');
   }
