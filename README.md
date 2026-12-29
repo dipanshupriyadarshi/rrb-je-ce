@@ -2,7 +2,7 @@
 
 ## आज की प्रेरणा · Dashboard
 
-A Hindi thought changes at **06:00 and 18:00 India time**. The evening thought stays until 06:00. Both dashboards use the same 36-entry, 18-day cycle with nine illustrated portraits. These are Hindi interpretations, not verbatim quotations. Each source link is separate from the suggested study exercise. The portraits are AI illustrations, not archival photographs. The schedule uses the device clock and works offline after the updated shell is cached.
+The top section order is Practice smarter → Exam Mission Arena → आज की प्रेरणा, followed by your personal sections. The heading stays the same all day. A Hindi thought changes at **06:00 and 18:00 India time**. The evening thought stays until 06:00. Both dashboards use the same 90-entry, 45-day cycle with 63 illustrated portraits. These are Hindi interpretations, not verbatim quotations. Each source link is separate from the suggested study exercise. The portraits are AI illustrations, not archival photographs. The schedule uses the device clock and works offline after the updated shell is cached.
 
 ## Personal library and PDF reader · V9
 
