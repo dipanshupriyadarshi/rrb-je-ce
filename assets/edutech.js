@@ -29,7 +29,7 @@
   }
   window.peRRBReadiness=readiness;
   window.civilCards=async(i,c,pyq=false)=>{
-    const fc=await import('./flashcards.js?v=1');
+    const fc=await import('./flashcards.js?v=2');
     const chapter=(b,h)=>h<0?'Cover & contents':(h+1)+'. '+b.toc[h][0];
     function pdfCards(){
       const cards=[];
@@ -156,6 +156,55 @@
     return baseRecord4(r)
   };
 
+  const planModule=()=>import('./studyPlan.js?v=1');
+  try{if(localStorage.getItem('pe.v5.RRB Civil.theme'))planModule().then(m=>m.palette('RRB Civil'))}catch{}
+  async function downloads(h){
+    const text=document.createElement('p');h.append(text);
+    if(!navigator.serviceWorker||!window.caches){text.textContent='Offline storage unavailable.';return}
+    const picker=document.createElement('select');picker.setAttribute('aria-label','Offline book');
+    books.forEach((b,i)=>picker.add(new Option(b.title,i)));h.append(picker);
+    const saveBook=document.createElement('button'),remove=document.createElement('button');
+    saveBook.textContent='Save offline';remove.textContent='Remove offline PDF';h.append(saveBook,remove);
+    let cache;
+    async function refresh(){
+      const available=!!await cache.match(pdfdata[+picker.value]);
+      saveBook.disabled=available;remove.disabled=!available;
+      text.textContent=(await cache.keys()).length+' books saved · '+(available?'Available offline':'Save this book with the reader for offline use.')
+    }
+    try{
+      cache=await caches.open('pe-rrb-books-v1');await refresh();
+      picker.onchange=refresh;
+      remove.onclick=async()=>{if(confirm('Remove this downloaded PDF? Notes will stay on this device.')){await cache.delete(pdfdata[+picker.value]);refresh()}};
+      saveBook.onclick=async()=>{
+        picker.disabled=saveBook.disabled=remove.disabled=true;
+        try{
+          text.textContent='Preparing reader…';
+          const reg=await navigator.serviceWorker.register('./civil-offline.js',{scope:'./'});
+          const worker=reg.installing;
+          if(worker)await new Promise((resolve,reject)=>{
+            function changed(){if(['activated','installed'].includes(worker.state))resolve();if(worker.state==='redundant')reject(Error())}
+            worker.addEventListener('statechange',changed);changed()
+          });
+          await navigator.serviceWorker.ready;
+          const path=pdfdata[+picker.value];text.textContent='Downloading PDF…';
+          const response=await fetch(path);if(!response.ok)throw Error();
+          const bytes=Number(response.headers.get('content-length'));
+          const chunks=[],stream=response.body.getReader();let received=0;
+          while(true){const {value,done}=await stream.read();if(done)break;chunks.push(value);received+=value.length;text.textContent='Saving '+(bytes?Math.round(100*received/bytes)+'%':Math.round(received/1024)+' KB')}
+          const blob=new Blob(chunks,{type:'application/pdf'});
+          if(await blob.slice(0,5).text()!=='%PDF-')throw Error();
+          await cache.put(path,new Response(blob,{headers:{'Content-Type':'application/pdf'}}));await refresh()
+        }catch{saveBook.disabled=false;text.textContent='Download incomplete. Check storage and connection, then retry.'}
+        finally{picker.disabled=false}
+      }
+    }catch{text.textContent='Browser storage unavailable.';saveBook.disabled=remove.disabled=true}
+  }
+  window.civilPlan=async()=>{const m=await planModule();m.plan({name:'RRB Civil',questions:civilQuestions(),
+   chapters:books.slice(1).reduce((t,x)=>t+x.toc.length,0),completed:books.slice(1).reduce((t,x,i)=>t+readCount(i+1),0),
+   tests:(db.performanceLog||[]).filter(t=>t.test).map(t=>({date:new Date(t.date).toLocaleDateString(),r:t.counts[0],w:t.counts[1],skip:t.counts[2]})),
+   start:(d,items)=>{if(db.session&&!db.session.done&&!confirm('Replace your unfinished session?'))return;d.close();begin(items.map(q=>q.id),false,false)},
+   cards:()=>window.civilCards(),download:downloads})};
+
   function dashboard(){
     document.body.classList.remove('focus');run=null;job++;
     const pyq=flat.filter(q=>q.j!==2),keyed=pyq.filter(q=>q.k).length,chapters=books.slice(1).reduce((n,b)=>n+b.toc.length,0),
@@ -170,7 +219,7 @@
     show('<div class="pe-rrb-home">'+
       '<div class="hero pe-rrb-hero"><div><div class="eyebrow">RRB JE CBT-2 · CIVIL &amp; ALLIED ENGINEERING</div><h1>Practice smarter. Test with confidence.</h1><p>'+num(pyq.length)+' indexed PYQs · '+num(keyed)+' with keys · '+num(notes)+' book exercises · 11 study subjects</p></div>'+button('Explore PYQs','home()','gold')+'</div>'+
       '<section class="pe-rrb-arena"><div><div class="eyebrow">PRIYADARSHI EDUTECH · EXAM MISSION ARENA</div><h2>Mission RRB JE</h2><p>'+num(gameXP())+' XP · Subject-wise missions, revision rounds and boss tests</p></div>'+button('Enter Exam Mission Arena →','gamePage()','gold')+'</section>'+
-      '<section class="pe-rrb-study"><h2>Your study dashboard</h2><p>Activity recorded on this device. Existing reading and test records are preserved.</p><div class="pe-rrb-metrics">'+metric('Chapters completed',done+'/'+chapters)+metric('Unique questions graded',num(graded.size))+metric('Latest session accuracy',accuracy)+metric('Revision due',num(due))+'</div><div class="line">'+button('Flashcards','civilCards()','primary')+button('My Exam Readiness','peRRBReadiness()','primary')+button('Continue reading','readAt(...mem.pos)')+button('Smart revision','peRRBRevision()')+button('Revision book','civilStudy4()')+button('Mistake notebook',"civilStudy4('Mistake notebook')")+button('PYQ trends',"civilStudy4('PYQ trends')")+button('Performance','performancePage()')+button('Study planner','advancedPage()')+'</div></section>'+
+      '<section class="pe-rrb-study"><h2>Your study dashboard</h2><p>Activity recorded on this device. Existing reading and test records are preserved.</p><div class="pe-rrb-metrics">'+metric('Chapters completed',done+'/'+chapters)+metric('Unique questions graded',num(graded.size))+metric('Latest session accuracy',accuracy)+metric('Revision due',num(due))+'</div><div class="line">'+button('Flashcards','civilCards()','primary')+button('Exam strategy','civilPlan()')+button('My Exam Readiness','peRRBReadiness()','primary')+button('Continue reading','readAt(...mem.pos)')+button('Smart revision','peRRBRevision()')+button('Revision book','civilStudy4()')+button('Mistake notebook',"civilStudy4('Mistake notebook')")+button('PYQ trends',"civilStudy4('PYQ trends')")+button('Performance','performancePage()')+button('Study planner','advancedPage()')+'</div></section>'+
       '<section class="panel"><h2>Preparation centre</h2><p class="muted">Your Civil Engineering study library, PYQ practice and learning tools.</p><div class="pe-rrb-metrics">'+metric('Study subjects',books.length-1)+metric('Book exercise entries',num(notes))+metric('Extra drill entries',num(more.length))+metric('Completed sessions',num(logs))+'</div><div class="line">'+button('Study notes','goNotes()','primary')+button('PYQ analysis','home()')+button('Custom mock & practice','advancedPage()')+button('Search notes','peRRBSearch()')+button('Saved pages','savedPages()')+(db.session?button(db.session.done?'Last result':'Resume session','resume()'):'')+'</div></section>'+
       '<section class="panel"><h2>Study subjects</h2><p class="muted">Continue '+esc(resume)+' or pick a subject. Completion is from your existing chapter records.</p><div class="pe-rrb-chapters">'+books.slice(1).map((b,i)=>{let n=i+1,c=readCount(n);return '<article class="pe-rrb-subject"><h3>'+esc(b.title)+'</h3><div class="line"><small>'+c+' / '+b.toc.length+' chapters</small><small>'+num(qty(n))+' exercises</small></div><div class="track" style="margin:9px 0"><div class="fill" style="width:'+100*c/b.toc.length+'%"></div></div><div class="line">'+button('Read notes','readAt('+n+')','primary')+button('Practice','noteSetup('+n+',-1)')+'</div></article>'}).join('')+'</div></section></div>');
   }

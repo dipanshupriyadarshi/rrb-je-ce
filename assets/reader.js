@@ -67,6 +67,16 @@ paintPDF=function(id,start){
  }
  let updateWorkspace;
  const title=()=>book.title+' · p. '+pageN;
+ action('Reader tools',async()=>{
+  toggle(false);
+  const page=async p=>{
+   const cv=await drawPDF(id,p,2),overlay=document.createElement('canvas');
+   overlay.width=cv.width;overlay.height=cv.height;plot(overlay,loadInk(id+'-'+p));cv.getContext('2d').drawImage(overlay,0,0);
+   return cv
+  };
+  const mod=await import('./readerPlus.js?v=2');
+  if(sheet.isConnected)mod.reader({sheet,host:sheet,count:total,page,current:()=>pageN,go:jump,pages:book.pages,text:()=>book.pages[pageN-1],name:'RRB Civil',title:book.title})
+ });
  action('Flashcards',()=>{toggle(false);window.civilCards(id,ch(id,pageN))},'primary');
  action('Study workspace',async()=>{
   const workspace=await window.civilPad4();if(!sheet.isConnected||updateWorkspace)return;
@@ -224,6 +234,19 @@ paintPDF=function(id,start){
  });
  watcher.observe(app,{childList:true});
  slots[total-1].style.marginBottom=Math.max(0,sheet.clientHeight-step()+15)+'px';
+ const positionKey='pe.reader.position.'+id;
+ let previous;try{previous=JSON.parse(localStorage.getItem(positionKey))}catch{}
  jump(start);focusUI();
+ if(previous?.page===start&&Number.isFinite(previous.offset)&&Math.abs(previous.offset)<1){
+  sheet.scrollTop=slots[start-1].offsetTop+previous.offset*step();update()
+ }
+ let persistTimer;
+ function remember(){
+  if(!sheet.isConnected)return;
+  try{localStorage.setItem(positionKey,JSON.stringify({page:pageN,offset:sheet.scrollTop/step()-pageN+1}))}catch{}
+ }
+ sheet.addEventListener('scroll',()=>{clearTimeout(persistTimer);persistTimer=setTimeout(remember,200)},{passive:true});
+ sheet.addEventListener('pointerleave',remember);
+
 };
 })();

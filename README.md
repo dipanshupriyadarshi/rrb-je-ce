@@ -4,6 +4,18 @@
 
 [Open RRB JE Civil Engineering](https://dipanshupriyadarshi.github.io/rrb-je-ce/) · [BPSC preparation portal](https://edutech.dipanshupriyadarshi.co.in/) · [Main repository](https://github.com/dipanshupriyadarshi/priyadarshi-edutech)
 
+## V5 study tools
+
+**Flashcards → My cards** stores personal cards locally. Tap a card to reveal its answer. After reveal, swipe left for Again or right for Known. Two Again ratings put a card in Difficult. Daily goals count distinct rated cards per portal and local calendar date. Mastery shows the share marked Known in each subject. Quick tests use up to ten eligible cards, with self-check for text answers and automatic marking for matching option keys. Print up to 200 text cards at a time.
+
+**Exam strategy** includes 90, 60, 30, 15, 7 and one-day windows, optional exam date, practice priorities, the last ten recorded timed tests, a notebook with diagrams and image import, local milestones, Sepia and AMOLED palettes and browser storage estimates. Save entries before changing tabs. Print the notebook for a separate copy. Browser storage is limited. Avoid clearing site data.
+
+**Live classes** inside Exam strategy currently saves local planning drafts only. Times are entered in IST. Calendar downloads are tentative and contain no meeting credentials. Google login, secure batch approval, shared schedules and cloud sync have not been configured. Do not put join links or private data in this public repository.
+
+**Reader tools** in the sidebar offers adjustable automatic scrolling, a ruler, full screen where available, search within indexed PDF text, device speech, two-page previews, and selected-area PNG or image flashcard capture with saved ink. Speech reads the page text in the selected voice without translating. Scan-only pages may lack searchable text.
+
+**Theme & storage → Save offline** installs the Civil reader and a selected book. Each book must finish downloading online. Repeat for other books. Remove offline PDF keeps annotations. External paper links still need internet. Refresh the worker cache version and asset list when changing shell assets.
+
 ## Flashcards
 
 Open **Flashcards** on the dashboard or in the reader. Pick a collection, subject and chapter or topic. Search across both sides, shuffle, star a card, or filter for new, due and reviewed cards. Reveal before rating. Space reveals a card and the arrow keys navigate when the card area has focus.

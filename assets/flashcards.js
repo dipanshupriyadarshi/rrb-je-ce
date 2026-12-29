@@ -63,21 +63,161 @@ function date(n=0){
  const d=new Date();d.setDate(d.getDate()+n);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 }
 const intervals=[1,3,7,15,30];
+const readLocal=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
+function saveLocal(key,value){
+ try{localStorage.setItem(key,JSON.stringify(value));return true}
+ catch{alert('Storage unavailable. Copy your text before leaving.');return false}
+}
+function panel(title){
+ const box=add(document.body,'dialog','','fc5 fc-extra');box.addEventListener('keydown',e=>e.stopPropagation());
+ const bar=row(box);add(bar,'h2',title);button(bar,'Close',()=>box.close(),'fc-push');
+ box.onclose=()=>box.remove();box.showModal();return box
+}
+function input(host,label,value,tag='input'){
+ const labelEl=add(host,'label',label,'fc-foot');labelEl.style.display='block';
+ const el=add(labelEl,tag);el.value=value;el.setAttribute('aria-label',label);return el
+}
+const personalKey=name=>'pe.v4.cards.mine.'+name;
+export function createCard(name,initial={},after){
+ const storage=personalKey(name),box=panel(initial.id?'Edit flashcard':'New flashcard');
+ const group=input(box,'Subject',initial.group||'My notes');
+ const front=input(box,'Question',initial.front||'','textarea');
+ const back=input(box,'Answer',initial.answer||'','textarea');
+ const note=add(box,'p','Stored in My cards on this device.','fc-foot');
+ const buttons=row(box);
+ button(buttons,'Save card',()=>{
+  if(!group.value.trim()||!front.value.trim()||!back.value.trim()){note.textContent='Fill in the subject, question and answer.';return}
+  const cards=readLocal(storage,[]),card={id:initial.id||crypto.randomUUID(),group:group.value.trim(),front:front.value.trim(),answer:back.value.trim(),part:initial.part||'Personal',picture:initial.picture};
+  const i=cards.findIndex(x=>x.id===card.id);
+  if(i<0)cards.unshift(card);else cards[i]=card;
+  if(saveLocal(storage,cards)){box.close();after?.(card)}
+ },'fc-main');
+ if(initial.id)button(buttons,'Delete',()=>{
+  if(confirm('Delete this personal card?')&&saveLocal(storage,readLocal(storage,[]).filter(x=>x.id!==initial.id))){box.close();after?.()}
+ });
+ front.focus()
+}
+function quiz(cards){
+ const box=panel('Quick test'),queue=[];
+ const indices=cards.map((_,j)=>j);
+ while(indices.length&&queue.length<10){
+  const j=Math.floor(Math.random()*indices.length),x=cards[indices[j]];
+  indices[j]=indices.at(-1);indices.pop();const v=x.get();
+  if(!v.reference&&!v.image&&v.front&&v.answer)queue.push({...v,title:x.group+' · '+x.part})
+ }
+ if(!queue.length){add(box,'p','No eligible text cards here. Select another collection or clear filters.');return}
+ const main=add(box,'div'),missed=[];
+ let i=0;
+ function step(){
+  main.replaceChildren();
+  if(i===queue.length){
+   add(main,'h2',(i-missed.length)+' / '+i+' correct');
+   add(main,'p','Practice only. Flashcard ratings and exam scores are unchanged.');
+   for(const q of missed){const r=add(main,'div','','fc-card');add(r,'strong',q.front);add(r,'p',q.answer)}
+   return
+  }
+  const q=queue[i],card=add(main,'div','','fc-card');
+  add(card,'small',(i+1)+' / '+queue.length+' · '+q.title,'fc-tag');add(card,'p',q.front,'fc-q');
+  const area=add(card,'div');
+  function check(choice){
+   area.replaceChildren();
+   add(area,'strong',q.answer,'fc-answer');if(q.detail)add(area,'p',q.detail);
+   function score(correct){if(!correct)missed.push(q);i++;step()}
+   const bar=row(area);
+   if(choice===null){button(bar,'Missed',()=>score(false),'fc-again');button(bar,'I knew it',()=>score(true),'fc-known')}
+   else{
+    const ok=choice===q.answer;
+    add(bar,'b',ok?'Correct':'Incorrect');button(bar,i===queue.length-1?'Results':'Next',()=>score(ok),'fc-main')
+   }
+  }
+  if(q.options?.includes(q.answer)){for(const opt of q.options)button(area,opt,()=>check(opt),'fc-choice')}
+  else{input(area,'Your answer (self-check)','','textarea');button(area,'Check answer',()=>check(null),'fc-main')}
+ }
+ step()
+}
+function printCards(deck){
+ const dlg=panel('Print / Save PDF');
+ add(dlg,'p','Print a range of up to 200 filtered cards at a time. Image-only pages use their page reference.');
+ const from=input(dlg,'First card','1'),to=input(dlg,'Last card',String(Math.min(200,deck.length)));
+ for(const x of [from,to]){x.type='number';x.min=1;x.max=deck.length}
+ const message=add(dlg,'p','','fc-foot');
+ button(dlg,'Open print view',()=>{
+  const a=from.valueAsNumber,b=to.valueAsNumber;
+  if(!Number.isInteger(a)||!Number.isInteger(b)||a<1||b<a||b>deck.length||b-a>=200){message.textContent='Choose an inclusive range within 1–'+deck.length+' (maximum 200).';return}
+  const win=window.open('','_blank');if(!win){message.textContent='Allow a print window to continue.';return}
+  win.opener=null;
+  const doc=win.document;doc.title='Priyadarshi Edutech · Flashcards';
+  add(doc.head,'style','body{font:15px/1.55 system-ui;color:#162e4a}article{break-inside:avoid;border:1px solid #cbd7e6;border-radius:10px;padding:12px;margin-bottom:10px;white-space:pre-wrap;overflow-wrap:anywhere}strong{display:block;color:#015e54;border-top:1px dashed #aabbcc;padding-top:9px}');
+  add(doc.body,'h2',doc.title);
+  deck.slice(a-1,b).forEach((x,k)=>{
+   const v=x.get(),card=add(doc.body,'article');
+   add(card,'small',[a+k,x.group,x.part,x.label,v.warning].filter(Boolean).join(' · '));
+   add(card,'p',v.front);if(v.options)add(card,'p',v.options.join('\n'));
+   add(card,'strong',v.answer);if(v.detail)add(card,'div',v.detail)
+  });
+  dlg.close();win.focus();win.print()
+ },'fc-main')
+}
+style.textContent+=`
+.fc5 .fc-tools{margin:6px 0 12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fc5 .fc-tools button{font-size:13px;padding:6px 9px;min-height:38px}
+.fc5 .fc-progress{background:var(--fc-paper);padding:9px 12px;border-radius:10px;margin-bottom:8px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:13px;font-weight:600;color:var(--fc-accent)}
+.fc5 .fc-card{touch-action:pan-y pinch-zoom;cursor:pointer}
+.fc5 .fc-choice{display:block;text-align:left;width:100%;margin:6px 0;white-space:pre-wrap}
+.fc5.fc-extra label>:is(textarea,input){display:block;width:100%;margin:5px 0 12px;box-sizing:border-box;border-radius:9px;color:inherit;background:var(--fc-paper);border:1px solid var(--fc-edge);font:16px/1.45 system-ui;padding:10px}
+.fc5.fc-extra textarea{min-height:90px;resize:vertical}
+.fc5.fc-extra .fc-card{cursor:auto}
+.fc5 .fc-answer strong{overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){.fc5 .fc-turn{animation:fcTurn .28s ease-out}@keyframes fcTurn{from{transform:perspective(850px) rotateY(-78deg);opacity:.25}to{transform:perspective(850px) rotateY(0);opacity:1}}}
+`;
+
 export function open({name,collections,initial,subject,chapter}){
  if(document.querySelector('dialog.fc5'))return;
  const d=add(document.body,'dialog','','fc5');
  d.setAttribute('aria-label','Flashcards');d.onclose=()=>d.remove();
  const top=row(d);add(top,'h2','Flashcards');add(top,'small',name,'fc-foot');button(top,'Close',()=>d.close(),'fc-push');
+ collections={...collections,'My cards':()=>readLocal(personalKey(name),[]).map(c=>({...c,personal:c,get:()=>({...c,image:c.picture?host=>{const img=add(host,'img');img.alt='Clipped source';img.src=c.picture}:null})}))};
  const fields=row(d),source=select(fields,'Collection',Object.keys(collections),initial||Object.keys(collections)[0]);
  const group=select(fields,'Subject',[],''),part=select(fields,'Chapter or topic',[],'');
  const find=row(d),search=add(find,'input');search.type='search';search.placeholder='Search this deck';search.setAttribute('aria-label','Search flashcards');
- const filter=select(find,'Review status',['All cards','New','Due','Again','Known','Starred'],'All cards');
+ const filter=select(find,'Review status',['All cards','New','Due','Again','Known','Starred','Difficult'],'All cards');
  const shuffle=button(find,'Shuffle',()=>{for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}pos=0;render()});
+ const tools=add(d,'div','','fc-tools'),progress=add(d,'div','','fc-progress');
+ const goalKey='pe.v4.cards.goal.'+name,logKey='pe.v4.cards.day.'+name;
+ let goal=readLocal(goalKey,20);
+ function openPersonal(){
+  source.value='My cards';source.onchange()
+ }
+ button(tools,'+ New card',()=>createCard(name,{group:group.value||'My notes',part:part.value||'Personal'},openPersonal));
+ const test=button(tools,'Quick test',()=>quiz(deck));
+ const print=button(tools,'Print / PDF',()=>printCards(deck));
+ button(tools,'Daily goal',()=>{
+  const box=panel('Daily goal'),num=input(box,'Distinct cards per day',goal);num.type='number';num.min=1;num.max=5000;
+  button(box,'Save goal',()=>{if(!num.value||!num.reportValidity())return;if(saveLocal(goalKey,num.valueAsNumber)){goal=num.valueAsNumber;box.close();render()}},'fc-main')
+ });
+ button(tools,'Mastery',()=>{
+  const box=panel('Subject mastery'),groups=new Map();
+  add(box,'p','Known cards as a share of rateable cards in '+source.value+'. Reference cards are excluded.','fc-foot');
+  for(const x of all){
+   if(x.get().reference)continue;
+   const g=groups.get(x.group)||[0,0];g[0]++;if(saved(x).grade==='known')g[1]++;groups.set(x.group,g)
+  }
+  for(const [s,[n,k]] of groups){
+   const percent=Math.round(100*k/n);
+   add(box,'strong',s+' · '+k+' / '+n+' · '+percent+'%');add(add(box,'div','','fc-bar'),'i').style.width=percent+'%'
+  }
+ });
+ function daily(id){
+  let log=readLocal(logKey,{});if(log.day!==date())log={day:date(),ids:{}};
+  if(id!=null){log.ids[JSON.stringify([source.value,id])]=1;saveLocal(logKey,log)}
+  return Object.keys(log.ids).length
+ }
+
  const info=add(d,'div','','fc-foot'),bar=add(add(d,'div','','fc-bar'),'i'),stage=add(d,'section'),msg=add(d,'div','','fc-foot');
  msg.setAttribute('role','status');
- add(d,'div','Space to reveal · ← / → to move · Ratings are for revision only. Progress stays on this device.','fc-foot');
+ add(d,'div','Tap to flip · After reveal, swipe left for Again or right for Known. Difficult = marked Again twice. Saved on this device.','fc-foot');
  let all=[],deck=[],pos=0,ratings={},storage='',timer,show=false;
- const today=date(),saved=x=>ratings[x.id]||{};
+ const saved=x=>ratings[x.id]||{};
  function store(){
   try{localStorage.setItem(storage,JSON.stringify(ratings));return true}catch{msg.textContent='Storage unavailable. Changes are temporary.';return false}
  }
@@ -97,10 +237,10 @@ export function open({name,collections,initial,subject,chapter}){
  }
  function refresh(){
   clearTimeout(timer);
-  const term=search.value.toLowerCase().trim();
+  const dayNow=date(),term=search.value.toLowerCase().trim();
   deck=all.filter(x=>{
    if(group.value&&group.value!==x.group||part.value&&part.value!==x.part)return false;
-   const r=saved(x);if(![true,!r.grade,r.due&&r.due<=today,r.grade==='again',r.grade==='known',r.star][filter.selectedIndex])return false;
+   const r=saved(x);if(![true,!r.grade,r.due&&r.due<=dayNow,r.grade==='again',r.grade==='known',r.star,r.lapses>=2][filter.selectedIndex])return false;
    if(!term)return true;
    const v=x.get();return [x.group,x.part,x.label,v.front,v.answer,v.detail,...(v.options||[])].join(' ').toLowerCase().includes(term)
   });
@@ -108,11 +248,13 @@ export function open({name,collections,initial,subject,chapter}){
  }
  function advance(n){if(pos+n>=0&&pos+n<deck.length){pos+=n;render()}}
  function render(){
-  if(d.open)d.focus({preventScroll:true});
+  if(d.open&&document.activeElement!==search)d.focus({preventScroll:true});
   show=false;stage.replaceChildren();shuffle.disabled=deck.length<2;
-  const x=deck[pos],length=deck.length,reviewed=deck.reduce((n,c)=>n+Number(!!saved(c).grade),0);
-  info.textContent=(x?(pos+1)+' / ':'')+length+' cards · '+reviewed+' reviewed · '+deck.filter(c=>saved(c).due<=today).length+' due';
+  const now=date(),x=deck[pos],length=deck.length,reviewed=deck.reduce((n,c)=>n+Number(!!saved(c).grade),0);
+  info.textContent=(x?(pos+1)+' / ':'')+length+' cards · '+reviewed+' reviewed · '+deck.filter(c=>saved(c).due<=now).length+' due';
   bar.style.width=(length?100*reviewed/length:0)+'%';
+  progress.replaceChildren();add(progress,'span','Today · '+daily()+' / '+goal);add(progress,'span','Known · '+deck.filter(c=>saved(c).grade==='known').length+' / '+length);
+  test.disabled=print.disabled=!length;
   if(!x){add(stage,'p','No cards match these filters.');button(stage,'Show all cards',()=>{search.value='';filter.selectedIndex=0;group.selectedIndex=0;topics()});return}
   const v=x.get(),r=saved(x),card=add(stage,'article','','fc-card'),title=row(card);
   add(title,'span',x.group+' · '+x.part,'fc-tag');
@@ -126,7 +268,7 @@ export function open({name,collections,initial,subject,chapter}){
   button(actions,'← Prev',()=>advance(-1)).disabled=!pos;
   const flip=button(actions,'Reveal answer',()=>{
    if(show){render();return}
-   show=true;flip.textContent='Hide answer';
+   card.classList.add('fc-turn');show=true;flip.textContent='Hide answer';
    const back=add(card,'div','','fc-answer');back.setAttribute('aria-live','polite');
    add(back,'strong',v.answer);if(v.detail&&v.detail!==v.answer)add(back,'div',v.detail);
    if(v.image)v.image(back);
@@ -139,7 +281,27 @@ export function open({name,collections,initial,subject,chapter}){
    if(rate.getBoundingClientRect().bottom>d.getBoundingClientRect().bottom)back.scrollIntoView({block:'start'})
   },'fc-main');
   button(actions,'Next →',()=>advance(1)).disabled=pos===length-1;
+  let startTouch,suppress=0;
+  card.addEventListener('touchstart',e=>{
+   const p=e.touches[0];startTouch=e.touches.length===1&&!e.target.closest('button')?[p.clientX,p.clientY]:null
+  },{passive:true});
+  card.addEventListener('touchend',e=>{
+   if(!startTouch)return;
+   const p=e.changedTouches[0],dx=p.clientX-startTouch[0],dy=p.clientY-startTouch[1];startTouch=null;
+   if(Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*1.7)return;
+   suppress=Date.now()+450;
+   if(!show){flip.click();return}
+   if(!v.reference)grade(dx>0)
+  },{passive:true});
+  card.onclick=e=>{
+   if(Date.now()<suppress||e.target.closest('button,a,input')||getSelection()?.toString().trim())return;
+   flip.click()
+  };
+  if(x.personal)button(title,'Edit',()=>createCard(name,x.personal,openPersonal));
   function grade(known){
+   if(!card.isConnected||v.reference||!show)return;
+   if(!known)r.lapses=(r.lapses||0)+1;
+   daily(x.id);
    r.grade=known?'known':'again';r.step=known?Math.min((r.step??-1)+1,4):-1;
    r.due=date(known?intervals[r.step]:1);ratings[x.id]=r;
    const last=pos===deck.length-1;
@@ -155,7 +317,7 @@ export function open({name,collections,initial,subject,chapter}){
  source.onchange=()=>{search.value='';filter.selectedIndex=0;load()};group.onchange=topics;part.onchange=filter.onchange=refresh;
  search.oninput=()=>{clearTimeout(timer);timer=setTimeout(refresh,160)};
  d.addEventListener('keydown',e=>{
-  e.stopPropagation();if(e.target.matches('input,select')||e.altKey||e.ctrlKey||e.metaKey)return;
+  e.stopPropagation();if(e.target.matches('input,select,textarea')||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();advance(e.key==='ArrowRight'?1:-1)}
   if(e.code==='Space'&&(!e.target.matches('button')||e.target.matches('.fc-main'))){e.preventDefault();stage.querySelector('.fc-main')?.click()}
  });
