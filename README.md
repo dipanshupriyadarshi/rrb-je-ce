@@ -1,5 +1,9 @@
 # Priyadarshi Edutech — RRB JE Civil Engineering
 
+## आज की प्रेरणा · Dashboard
+
+A Hindi thought changes at **06:00 and 18:00 India time**. The evening thought stays until 06:00. Both dashboards use the same 36-entry, 18-day cycle with nine illustrated portraits. These are Hindi interpretations, not verbatim quotations. Each source link is separate from the suggested study exercise. The portraits are AI illustrations, not archival photographs. The schedule uses the device clock and works offline after the updated shell is cached.
+
 ## Personal library and PDF reader · V9
 
 On the dashboard choose **Personal library**, enter a subject folder and select **Add PDF**. Recent books show the last reading position. Save favourites, search titles, move books between folders or remove a book and its local study records.
