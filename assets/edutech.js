@@ -156,11 +156,20 @@
     return baseRecord4(r)
   };
 
-  const planModule=()=>import('./studyPlan.js?v=1');
+  const planModule=()=>import('./studyPlan.js?v=2');
   try{if(localStorage.getItem('pe.v5.RRB Civil.theme'))planModule().then(m=>m.palette('RRB Civil'))}catch{}
   async function downloads(h){
     const text=document.createElement('p');h.append(text);
     if(!navigator.serviceWorker||!window.caches){text.textContent='Offline storage unavailable.';return}
+    const updater=document.createElement('button');updater.textContent='Check for reader updates';h.append(updater)
+    updater.onclick=async()=>{
+     try{
+      const reg=await navigator.serviceWorker.getRegistration('./')
+      if(!reg||!reg.active?.scriptURL.endsWith('/civil-offline.js')){text.textContent='Save a book first to enable offline access.';return}
+      await reg.update()
+      text.textContent=reg.waiting||reg.installing?'Reader update found. Close all Civil tabs and reopen after download.':'No pending reader update.'
+     }catch{text.textContent='Reconnect to check for updates.'}
+    }
     const picker=document.createElement('select');picker.setAttribute('aria-label','Offline book');
     books.forEach((b,i)=>picker.add(new Option(b.title,i)));h.append(picker);
     const saveBook=document.createElement('button'),remove=document.createElement('button');
@@ -169,7 +178,7 @@
     async function refresh(){
       const available=!!await cache.match(pdfdata[+picker.value]);
       saveBook.disabled=available;remove.disabled=!available;
-      text.textContent=(await cache.keys()).length+' books saved · '+(available?'Available offline':'Save this book with the reader for offline use.')
+      text.textContent=(await cache.keys()).filter(r=>!r.url.includes('partial=v6')).length+' books saved · '+(available?'Available offline':'Save this book with the reader for offline use.')
     }
     try{
       cache=await caches.open('pe-rrb-books-v1');await refresh();
@@ -187,19 +196,19 @@
           });
           await navigator.serviceWorker.ready;
           const path=pdfdata[+picker.value];text.textContent='Downloading PDF…';
-          const response=await fetch(path);if(!response.ok)throw Error();
-          const bytes=Number(response.headers.get('content-length'));
-          const chunks=[],stream=response.body.getReader();let received=0;
-          while(true){const {value,done}=await stream.read();if(done)break;chunks.push(value);received+=value.length;text.textContent='Saving '+(bytes?Math.round(100*received/bytes)+'%':Math.round(received/1024)+' KB')}
-          const blob=new Blob(chunks,{type:'application/pdf'});
-          if(await blob.slice(0,5).text()!=='%PDF-')throw Error();
-          await cache.put(path,new Response(blob,{headers:{'Content-Type':'application/pdf'}}));await refresh()
-        }catch{saveBook.disabled=false;text.textContent='Download incomplete. Check storage and connection, then retry.'}
+          const {savePDF}=await import('./savePDF.js')
+          await savePDF(path,cache,msg=>text.textContent=msg);await refresh()
+        }catch{saveBook.disabled=false;text.textContent='Download incomplete. Retry to resume if supported. Check storage and connection.'}
         finally{picker.disabled=false}
       }
     }catch{text.textContent='Browser storage unavailable.';saveBook.disabled=remove.disabled=true}
   }
-  window.civilPlan=async()=>{const m=await planModule();m.plan({name:'RRB Civil',questions:civilQuestions(),
+  window.civilPlan=async()=>{const m=await planModule();const activity={}
+   for(const t of db.performanceLog||[]){
+    const dt=new Date(t.date),key=[dt.getFullYear(),String(dt.getMonth()+1).padStart(2,'0'),String(dt.getDate()).padStart(2,'0')].join('-')
+    const v=activity[key]??={right:0,n:0};v.right+=t.counts[0];v.n+=t.counts[0]+t.counts[1]
+   }
+   m.plan({name:'RRB Civil',activity,questions:civilQuestions(),
    chapters:books.slice(1).reduce((t,x)=>t+x.toc.length,0),completed:books.slice(1).reduce((t,x,i)=>t+readCount(i+1),0),
    tests:(db.performanceLog||[]).filter(t=>t.test).map(t=>({date:new Date(t.date).toLocaleDateString(),r:t.counts[0],w:t.counts[1],skip:t.counts[2]})),
    start:(d,items)=>{if(db.session&&!db.session.done&&!confirm('Replace your unfinished session?'))return;d.close();begin(items.map(q=>q.id),false,false)},

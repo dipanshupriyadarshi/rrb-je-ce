@@ -74,8 +74,8 @@ paintPDF=function(id,start){
    overlay.width=cv.width;overlay.height=cv.height;plot(overlay,loadInk(id+'-'+p));cv.getContext('2d').drawImage(overlay,0,0);
    return cv
   };
-  const mod=await import('./readerPlus.js?v=2');
-  if(sheet.isConnected)mod.reader({sheet,host:sheet,count:total,page,current:()=>pageN,go:jump,pages:book.pages,text:()=>book.pages[pageN-1],name:'RRB Civil',title:book.title})
+  const mod=await import('./readerPlus.js?v=3');
+  if(sheet.isConnected)mod.reader({annotations:()=>slots.map((_,i)=>({page:i+1,count:loadInk(id+"-"+(i+1)).length})).filter(x=>x.count),sheet,host:sheet,count:total,page,current:()=>pageN,go:jump,pages:book.pages,text:()=>book.pages[pageN-1],name:'RRB Civil',title:book.title})
  });
  action('Flashcards',()=>{toggle(false);window.civilCards(id,ch(id,pageN))},'primary');
  action('Study workspace',async()=>{

@@ -19,6 +19,9 @@ const css=el(document.head,'style',`
 .pe-readmodal .pe-crop{width:min(100%,760px);margin:auto;position:relative;touch-action:none;cursor:crosshair}
 .pe-crop div{position:absolute;pointer-events:none;background:#4288ff29;outline:2px solid #287bff}
 .pe-ruler{position:fixed;z-index:2000;pointer-events:none;background:#fbd04533;border-block:2px solid #e3a31195;height:36px}
+@media(min-width:960px){.pe-readplus{width:200px;left:auto;right:14px;bottom:76px;transform:none;max-height:70dvh}.pe-readplus button:not(.fold6){flex:1 1 100%}}
+.pe-readplus.compact{width:auto;flex-wrap:nowrap}
+.pe-readplus.compact>:not(.fold6){display:none}
 @media(max-width:600px){.pe-readplus{gap:4px;padding:6px}.pe-readplus :is(button,select){font-size:12px;padding-inline:7px}}
 `);
 let current;
@@ -28,8 +31,8 @@ function modal(){
 export function reader(o){
  if(current){const same=current.host===o.host;current.close();if(same)return}
  const target=o.sheet||document.scrollingElement,host=o.host;
- const bar=el(document.body,'div');bar.className='pe-readplus';
- const rule=el(document.body,'div');rule.className='pe-ruler';rule.hidden=true;
+ const bar=el(o.container||document.body,'div');bar.className='pe-readplus';
+ const rule=el(o.container||document.body,'div');rule.className='pe-ruler';rule.hidden=true;
  let frame=0,voice=0;
  const tell=t=>msg.textContent=t;
  const stop=()=>{cancelAnimationFrame(frame);frame=0;auto.textContent='Auto scroll';auto.setAttribute('aria-pressed','false')};
@@ -40,13 +43,15 @@ export function reader(o){
  const ac=new AbortController(),signal=ac.signal;
  const mo=new MutationObserver(()=>{if(!host.isConnected)close()});mo.observe(document.getElementById('app')||document.body,{childList:true,subtree:true});
  button(bar,'Close ×',close);
+ if(o.container)o.container.addEventListener('close',close,{once:true,signal});
+ const fold=button(bar,'Collapse',()=>{const mini=bar.classList.toggle('compact');fold.textContent=mini?'Tools':'Collapse'});fold.className='fold6'
  function end(){return o.sheet?target.scrollHeight-target.clientHeight:Math.min(target.scrollHeight-innerHeight,target.scrollTop+host.getBoundingClientRect().bottom-innerHeight+bar.offsetHeight)}
  const auto=button(bar,'Auto scroll',()=>{
   if(frame)return stop();
   if(!o.sheet&&host.getBoundingClientRect().top>120)host.scrollIntoView();
   let last=performance.now(),remain=0;
   function tick(now){
-   if(!host.isConnected||document.hidden||document.querySelector('dialog[open]')||target.scrollTop>=end()-1)return stop();
+   if(!host.isConnected||document.hidden||[...document.querySelectorAll('dialog[open]')].some(d=>d!==o.container)||target.scrollTop>=end()-1)return stop();
    remain+=Math.min(now-last,100)*Number(speed.value)/1000;last=now;
    if(remain>=1){target.scrollTop+=Math.floor(remain);remain%=1}
    frame=requestAnimationFrame(tick)
@@ -82,6 +87,34 @@ export function reader(o){
    }
    next()
   })
+ }
+ if(o.annotations)button(bar,'Annotations',()=>{
+  stop();const [d,h]=modal();el(h,'strong','Marked pages · '+o.title)
+  const items=o.annotations()
+  if(!items.length)el(d,'p','Use the pen or highlighter to mark a page first.')
+  for(const item of items)button(d,'Page '+item.page+' · '+item.count+' marks',()=>{d.close();o.go(item.page)}).style.margin='4px'
+ })
+ if(o.indexPage){
+  let seq=0,index=0
+  const input=el(bar,'input');input.type='search';input.placeholder='Find in this book';input.setAttribute('aria-label',input.placeholder)
+  input.oninput=()=>{index=0;seq++}
+  const find=async()=>{
+   const term=input.value.trim().toLowerCase();if(!term)return
+   const ticket=++seq;stop()
+   try{
+    for(let i=0;i<o.count;i++){
+     const p=(index+i)%o.count+1
+     if(ticket!==seq||signal.aborted)return
+     tell('Searching page '+p+' of '+o.count)
+     const text=await o.indexPage(p)
+     if(ticket!==seq||signal.aborted)return
+     const at=text.toLowerCase().indexOf(term)
+     if(at>=0){index=p;o.go(p);return tell('Page '+p+' · …'+text.slice(Math.max(0,at-25),at+term.length+40)+'…')}
+    }
+    tell('No match in searchable text.')
+   }catch{tell('Search interrupted. Try again.')}
+  }
+  button(bar,'Find next',find);input.onkeydown=e=>{if(e.key==='Enter')find()}
  }
  if(o.pages){
   const search=el(bar,'input');search.type='search';search.placeholder='Find in this book';search.setAttribute('aria-label','Find in this book');

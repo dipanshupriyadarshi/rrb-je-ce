@@ -4,6 +4,14 @@
 
 [Open RRB JE Civil Engineering](https://dipanshupriyadarshi.github.io/rrb-je-ce/) · [BPSC preparation portal](https://edutech.dipanshupriyadarshi.co.in/) · [Main repository](https://github.com/dipanshupriyadarshi/priyadarshi-edutech)
 
+## V6.0 revision and performance
+
+Open **Exam strategy → Smart revision** for a ten-question rapid review, repeated errors, due questions and rated flashcards. The queue removes duplicate questions and follows the existing 1, 3, 7, 15 and 30-day schedule. **Analytics** uses saved activity for a seven-day breakdown, 365-day heatmap, subject accuracy and the last ten timed tests. Empty dates mean no recorded activity. All records are local to this portal and browser.
+
+**Reader tools** now includes a collapsible panel and an index of annotated pages in supported PDF readers. Offline PDF downloads can resume on retry when the server supports ranges and supplies a matching file validator. Keep the app open while saving. Other transfers restart. Browser storage limits apply.
+
+Use **Exam strategy → Theme & storage** to save a book or check for reader updates. The Civil offline shell is opt-in.
+
 ## V5 study tools
 
 **Flashcards → My cards** stores personal cards locally. Tap a card to reveal its answer. After reveal, swipe left for Again or right for Known. Two Again ratings put a card in Difficult. Daily goals count distinct rated cards per portal and local calendar date. Mastery shows the share marked Known in each subject. Quick tests use up to ten eligible cards, with self-check for text answers and automatic marking for matching option keys. Print up to 200 text cards at a time.

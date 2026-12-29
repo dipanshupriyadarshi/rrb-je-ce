@@ -113,7 +113,76 @@ export function plan(opt){
   }
   date.onchange=()=>{save(ns+'exam',date.value);show()};quick.onchange=()=>{save(ns+'window',quick.value);show()};show()
  }
+ function revision(){
+  add(h,'h3','Today’s revision · '+day())
+  const repeat=wrong.filter(x=>x.repeat),queue=[...new Set([...repeat,...due,...wrong])]
+  const r=row(h);metric(r,'Due',due.length);metric(r,'Repeated misses',repeat.length);metric(r,'Unique questions',queue.length)
+  add(h,'p','Review intervals are 1, 3, 7, 15 and 30 days. A missed answer restarts the sequence. Rapid review prioritises repeated mistakes, due questions and other errors.')
+  const buttons=row(h)
+  for(const [label,items] of [['Rapid review · up to 10',queue.slice(0,10)],['Retry repeated errors',repeat.slice(0,25)],['Review due',due.slice(0,25)]])btn(buttons,label,()=>start(items)).disabled=!items.length
+  if(!queue.length)add(h,'p','No pending question reviews. Practise a chapter to build your queue.')
+  add(h,'h3','Flashcards to revisit')
+  const prefix='pe.v4.cards.'+opt.name+'.'
+  let found=0
+  for(const k of Object.keys(localStorage).filter(k=>k.startsWith(prefix))){
+   const deck=k.slice(prefix.length),cards=Object.values(read(k,{})),count=cards.filter(c=>c.due&&c.due<=day()).length
+   const again=cards.filter(c=>c.grade==='again').length
+   if(!again&&!count)continue
+   found++
+   const line=row(h);add(line,'strong',deck)
+   if(['Daily notes','Economy','Economy practice'].includes(deck)){add(line,'span',count+' due · '+again+' again · Open from the source chapter');continue}
+   for(const [title,n] of [['Due',count],['Again',again]])if(n)btn(line,title+' · '+n,async()=>{
+    d.close();await opt.cards()
+    const s=document.querySelector('.fc5 [aria-label="Collection"]'),f=document.querySelector('.fc5 [aria-label="Review status"]')
+    if(!s||![...s.options].some(o=>o.value===deck))return
+    s.value=deck;s.onchange();f.value=title;f.onchange()
+   })
+  }
+  if(!found)add(h,'p','No due or forgotten cards in this portal.')
+  btn(h,'Open flashcards',()=>{d.close();opt.cards()})
+ }
+ function report(){
+  const history=opt.activity||{},days=[]
+  for(let i=364;i>=0;i--){
+   const date=new Date();date.setDate(date.getDate()-i)
+   const key=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')
+   days.push({key,...history[key]})
+  }
+  const week=days.slice(-7),total=k=>week.reduce((a,v)=>a+(v[k]||0),0)
+  add(h,'h3','Last 7 days · '+week[0].key+' – '+day())
+  const r=row(h);metric(r,'Graded attempts',total('n'));metric(r,'Accuracy',pct(total('right'),total('n')))
+  if(opt.name==='BPSC')metric(r,'Study minutes',Math.floor(total('sec')/60))
+  add(h,'h3','365-day activity')
+  const daily=add(h,'details');add(daily,'summary','Weekly breakdown')
+  for(const v of week)add(daily,'p',v.key+' · '+(v.n||0)+' graded · '+pct(v.right||0,v.n)+' accuracy')
+  
+  const grid=add(h,'div');grid.style.cssText='display:grid;grid-template-columns:repeat(53,1fr);grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:2px'
+  const details=add(h,'p','Select a day. Darker cells indicate more attempts. Empty cells indicate no recorded activity.')
+  days.forEach(v=>{
+   const n=v.n||0,description=v.key+' · '+n+' graded · '+pct(v.right||0,n)+' accuracy'+(v.sec?' · '+Math.floor(v.sec/60)+' min':'')
+   const dot=btn(grid,'',()=>details.textContent=description);dot.title=description;dot.setAttribute('aria-label',description)
+   dot.style.cssText='padding:0;min-width:0;min-height:0;width:100%;aspect-ratio:1;border:0;border-radius:2px;background:'+(n>=40?'#06594c':n>=15?'#0b927e':n?'#46bfaa':v.sec?'#99e5d6':'var(--line)')
+  })
+  add(h,'h3','Subject accuracy · latest graded answers')
+  const subjects=new Map()
+  for(const q of graded){
+   const g=subjects.get(q.subject)||{n:0,right:0,seconds:0,timed:0};g.n++;g.seconds+=q.seconds||0;g.timed+=q.timed||0;if(!q.wrong)g.right++;subjects.set(q.subject,g)
+  }
+  if(!subjects.size)add(h,'p','Complete practice questions to see your strengths.')
+  for(const [s,g] of [...subjects].sort((a,b)=>a[1].right/a[1].n-b[1].right/b[1].n)){
+   const x=add(h,'section');add(x,'b',s+' · '+pct(g.right,g.n)+' ('+g.right+'/'+g.n+')')
+   if(g.timed)add(x,'div',Math.round(g.seconds/g.timed)+' s average · '+g.timed+' timed responses');const bar=add(x,'progress');bar.max=g.n;bar.value=g.right
+  }
+  add(h,'h3','Timed test accuracy · latest 10')
+  const chart=row(h);chart.style.cssText='display:flex;align-items:end;gap:4px;flex-wrap:nowrap'
+  for(const v of opt.tests.slice(-10)){
+   const n=v.r+v.w,x=add(chart,'div');x.style.cssText='flex:1;min-width:0;text-align:center;font-size:11px'
+   x.title=v.date;add(x,'span',pct(v.r,n));add(x,'div').style.cssText='background:#158777;border-radius:5px 5px 0 0;height:'+Math.max(2,n?100*v.r/n:0)+'px'
+  }
+  add(h,'p',opt.tests.length?'Oldest to newest. Accuracy excludes skipped questions.':'No timed results recorded.')
+ }
  function analytics(){
+  report();
   const r=row(h);metric(r,'Latest accuracy',pct(graded.length-wrong.length,graded.length));metric(r,'Correct guesses',graded.filter(q=>q.lucky).length);
   metric(r,'Repeated errors',opt.questions.filter(q=>q.repeat).length);metric(r,'Confident errors',graded.filter(q=>q.sureWrong).length);
   add(h,'h3','Most recent timed tests');
@@ -178,7 +247,7 @@ export function plan(opt){
  function tab(label,fn){
   const b=btn(tabs,label,()=>{for(const x of tabs.children)x.setAttribute('aria-pressed',String(x===b));h.replaceChildren();fn();d.scrollTop=0});return b
  }
- const first=tab('Strategy',strategy);tab('Analytics',analytics);tab('My notebook',()=>notebook(h,ns));tab('Milestones',milestones);tab('Theme & storage',preferences);tab('Live classes',draft);first.click()
+ const first=tab('Strategy',strategy);tab('Smart revision',revision);tab('Analytics',analytics);tab('My notebook',()=>notebook(h,ns));tab('Milestones',milestones);tab('Theme & storage',preferences);tab('Live classes',draft);first.click()
 }
 export function palette(name){
  let style=document.getElementById('studyPalette');
