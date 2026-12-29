@@ -90,7 +90,7 @@ function printBook(entries){
  add(doc.head,'style','body{font:16px/1.6 system-ui;max-width:780px;margin:auto}p{white-space:pre-wrap;overflow-wrap:anywhere}h3{break-after:avoid;color:#194993;border-top:1px solid #ccc;padding-top:12px}');
  add(doc.body,'h1',doc.title);
  for(const e of entries){add(doc.body,'h3',e.type+' · '+e.title);add(doc.body,'p',e.text)}
- w.focus();w.print()
+ w.focus();(window.peWatermark?.printMark(w.document),w.print())
 }
 function open(opt,mode='Revision book'){
  const d=add(document.body,'dialog','','s4dialog'),head=add(d,'div','','s4line s4head');

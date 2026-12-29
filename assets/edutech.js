@@ -235,6 +235,14 @@
     import('./dashboard8.js').then(({mount})=>{
       const actions=[['Read '+resume+' · p. '+pos[1],()=>readAt(...pos)]];
       if(db.session&&!db.session.done)actions.unshift(['Resume PYQs →',()=>window.resume()]);
+      actions.push(['Personal library',async()=>{
+       try{
+        const {library}=await import('./library9.js');
+        library('RRB Civil',()=>noteIds.map(id=>index[id]).filter(q=>q.o?.[q.k]).map(q=>({
+         group:books[q.i].title,label:'Book exercise · p. '+q.p,text:q.t,options:q.o,answer:Number(q.k),detail:q.e
+        })),()=>engine())
+       }catch(e){alert('Library unavailable. Reconnect and reload.')}
+      }]);
       mount(hero,{portal:'civil',actions,subjects:books.slice(1).map((b,i)=>({title:b.title,open:()=>readAt(i+1)})),
        nav:[['Notes',()=>goNotes()],['PYQs',()=>home()],['Cards',()=>window.civilCards()],['Results',()=>performancePage()]]})
     }).catch(e=>console.warn('Dashboard preferences unavailable',e))

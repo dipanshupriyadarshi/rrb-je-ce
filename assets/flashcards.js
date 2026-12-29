@@ -155,7 +155,7 @@ function printCards(deck){
    add(card,'p',v.front);if(v.options)add(card,'p',v.options.join('\n'));
    add(card,'strong',v.answer);if(v.detail)add(card,'div',v.detail)
   });
-  dlg.close();win.focus();win.print()
+  dlg.close();win.focus();(window.peWatermark?.printMark(win.document),win.print())
  },'fc-main')
 }
 style.textContent+=`

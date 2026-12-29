@@ -67,7 +67,7 @@ function notebook(h,ns){
   const w=window.open('','_blank');if(!w)return alert('Allow a print window to continue.');
   w.opener=null;w.document.title='Study notebook';add(w.document.head,'style','section{break-inside:avoid;white-space:pre-wrap;border-bottom:1px solid #aaa}img{max-width:100%}');
   const loads=[];for(const n of data){const card=add(w.document.body,'section');add(card,'h3',n.type+' · '+n.title);add(card,'p',n.body);if(n.picture){const img=add(card,'img');img.src=n.picture;loads.push(img.decode())}}
-  Promise.allSettled(loads).then(()=>w.print())
+  Promise.allSettled(loads).then(()=>(window.peWatermark?.printMark(w.document),w.print()))
  });
  add(form,'small','Save before switching tabs. Entries and drawings use this browser’s limited storage.');search.oninput=refresh;refresh()
 }

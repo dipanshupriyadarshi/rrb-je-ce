@@ -1,5 +1,17 @@
 # Priyadarshi Edutech — RRB JE Civil Engineering
 
+## Personal library and PDF reader · V9
+
+On the dashboard choose **Personal library**, enter a subject folder and select **Add PDF**. Recent books show the last reading position. Save favourites, search titles, move books between folders or remove a book and its local study records.
+
+- Scroll continuously, enter a page number, zoom, use full screen or choose an auto-scroll speed. On phones swipe the toolbar for more tools.
+- Open **Notes** for page notes and bookmarks or **Practice** for unscored questions from the existing bank. Choose the practice subject yourself. Questions are not generated from private documents.
+- Select PDF text and press **Highlight**, then **Cards → Make flashcard**. Text search and selection require an embedded text layer. Use **Write card** for scans.
+- Personal PDFs and study records stay in IndexedDB in this browser on this portal. They are separate from the dashboard backup and do not sync. Keep original files. Clearing site data will remove this library.
+- **Download PDF** exports a copy with the Priyadarshi Edutech book emblem and name. **Print PDF** opens this copy for printing in your PDF viewer. Personal library notes and highlights remain in the reader. The stored source is unchanged.
+- Local PDF downloads and web print layouts use a light diagonal mark. External sites, direct file URLs and browser commands outside the app are outside this output path. Use unlocked, unsigned PDFs for export. The watermark is visual branding.
+
+
 ## Personal dashboard · V8
 
 Use **Pin subjects** for direct reading shortcuts. **Customise dashboard** lets you hide and reorder sections below the arena. Choose **Defaults** and **Save** to restore the original layout and clear pins. Reading progress, test records and annotations are independent of these preferences.
