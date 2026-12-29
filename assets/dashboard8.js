@@ -1,7 +1,7 @@
 const css=`
 body:has(.d8-home>pe-inspiration) #peHeader .peInspiration{display:none}
 .d8-home>.hero.d8{order:-3}
-.d8-home>.mb-home,.d8-home>.pe-rrb-arena{order:-2}
+.d8-home>.mb-home,.d8-home>.pe-rrb-arena{order:-1}
 .d8-home{display:flex!important;flex-direction:column;gap:16px!important}
 .d8-home>section,.d8-home>.hero,.d8-home>.cards{margin-block:0!important;min-width:0}
 .d8-home>[hidden]{display:none!important}
@@ -83,8 +83,7 @@ export function mount(hero,{portal,subjects,actions,nav}){
  head.append(main);hero.append(head,row);hero.classList.add('d8');host.classList.add('d8-home');
  import('./inspiration.js').then(()=>{
   if(hero.isConnected&&hero.parentElement===host&&!host.querySelector(':scope > pe-inspiration')){
-   const arena=host.querySelector(':scope > .mb-home,:scope > .pe-rrb-arena');
-   (arena||hero).after(document.createElement('pe-inspiration'))
+   hero.after(document.createElement('pe-inspiration'))
   }
  }).catch(e=>console.warn('Daily inspiration unavailable',e));
  // The BPSC app reuses its root for notes, tests and results.
