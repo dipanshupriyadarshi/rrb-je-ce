@@ -1,6 +1,6 @@
 // Opt-in only. Limit storage and fetch handling to the Civil project.
-const shell='pe-rrb-core-v6-1',books='pe-rrb-books-v1',base=self.registration.scope;
-const files=['assets/savePDF.js','./','assets/vendor.js','assets/app.js','assets/reader.css?v=1','assets/edutech.css?v=20261228','assets/portal-switch.js?v=20261228-3','assets/edutech.js?v=20261229-7','assets/reader.js?v=7','assets/study4.js?v=4','assets/studyPlan.js?v=2','assets/flashcards.js?v=2','assets/readerPlus.js?v=3'];
+const shell='pe-rrb-core-v8-1',books='pe-rrb-books-v1',base=self.registration.scope;
+const files=['assets/dashboard8.js','assets/savePDF.js','./','assets/vendor.js','assets/app.js','assets/reader.css?v=1','assets/edutech.css?v=20261228','assets/portal-switch.js?v=20261228-3','assets/edutech.js?v=20261229-8','assets/reader.js?v=7','assets/study4.js?v=4','assets/studyPlan.js?v=2','assets/flashcards.js?v=2','assets/readerPlus.js?v=3'];
 const core=new Set(files.map(f=>new URL(f,base).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(shell).then(c=>c.addAll(files))));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{

@@ -1,5 +1,12 @@
 # Priyadarshi Edutech — RRB JE Civil Engineering
 
+## Personal dashboard · V8
+
+Use **Pin subjects** for direct reading shortcuts. **Customise dashboard** lets you hide and reorder sections below the arena. Choose **Defaults** and **Save** to restore the original layout and clear pins. Reading progress, test records and annotations are independent of these preferences.
+
+Quick actions open your saved Civil reading position and unfinished PYQ session when available. On phones the bottom bar opens notes, PYQs, cards and results.
+Preferences are local to this browser and portal. The optional dashboard module is included in the offline shell.
+
 **रुक जाना नहीं | An initiative by [Dipanshu Priyadarshi](https://www.dipanshupriyadarshi.co.in)**
 
 [Open RRB JE Civil Engineering](https://dipanshupriyadarshi.github.io/rrb-je-ce/) · [BPSC preparation portal](https://edutech.dipanshupriyadarshi.co.in/) · [Main repository](https://github.com/dipanshupriyadarshi/priyadarshi-edutech)
